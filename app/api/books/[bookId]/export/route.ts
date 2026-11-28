@@ -217,7 +217,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     supabase.from("book_nodes").select("title,position,content").eq("book_id", bookId).eq("kind", "chapter").not("archived_at", "is", null).order("position"),
     supabase.from("book_ideas").select("body,status,created_at").eq("book_id", bookId).order("created_at", { ascending: true }).limit(5000),
   ]);
-  if (activeError || archivedError || ideasError) return NextResponse.json({ error: "export_failed" }, { status: 500 });\n\n  const chapters = active ?? [];
+  if (activeError || archivedError || ideasError) return NextResponse.json({ error: "export_failed" }, { status: 500 });
+
+  const chapters = active ?? [];
   const archivedChapters = archived ?? [];
   const savedIdeas = ideas ?? [];
   const filename = safeFilename(book.title);
