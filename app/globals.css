@@ -153,3 +153,11 @@ button:hover { filter:brightness(1.08); }
   .book-workspace .editor-layout { margin-top:24px; }
   .chapter-list { max-height:240px; overflow:auto; }
 }
+
+.chapter-controls .chapter-archive { color:#a13c2d; font-size:1.1rem; }
+.archived-chapters { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+.archived-toggle { width:100%; padding:8px 6px; background:transparent; color:var(--muted); text-align:left; font-size:.84rem; }
+.archived-list { display:flex; flex-direction:column; gap:6px; margin:8px 0 0; padding:0; list-style:none; }
+.archived-list li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 6px; color:var(--muted); font-size:.84rem; }
+.archived-list li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.archived-list .chapter-empty { padding:4px 0; }
