@@ -1,7 +1,7 @@
 alter table public.book_nodes
-  add column archived_at timestamptz;
+  add column if not exists archived_at timestamptz;
 
-create index book_nodes_active_chapters_idx
+create index if not exists book_nodes_active_chapters_idx
   on public.book_nodes (book_id, position)
   where kind = 'chapter' and archived_at is null;
 
@@ -122,7 +122,7 @@ returns boolean
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   parent_book_id uuid;
   current_position integer;
@@ -184,7 +184,7 @@ begin
 
   return true;
 end;
-$;
+$$;
 
 revoke all on function public.archive_book_chapter(uuid) from public;
 revoke all on function public.restore_book_chapter(uuid) from public;
