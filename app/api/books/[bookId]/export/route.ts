@@ -51,7 +51,7 @@ function markdownBlocks(nodes: RichNode[] = [], depth = 0): string {
         parts.push(markdownBlocks(children, depth).split("\n").map((line) => `> ${line}`).join("\n"));
         break;
       case "codeBlock":
-        parts.push(```${String(node.attrs?.language ?? "")}\n${inlineMarkdown(children)}\n````);
+        const fence = "```";\n        parts.push(`${fence}${String(node.attrs?.language ?? "")}\\n${inlineMarkdown(children)}\\n${fence}`);
         break;
       case "horizontalRule":
         parts.push("---");
