@@ -122,7 +122,7 @@ returns boolean
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   parent_book_id uuid;
   current_position integer;
@@ -184,7 +184,7 @@ begin
 
   return true;
 end;
-$;
+$$;
 
 revoke all on function public.archive_book_chapter(uuid) from public;
 revoke all on function public.restore_book_chapter(uuid) from public;
