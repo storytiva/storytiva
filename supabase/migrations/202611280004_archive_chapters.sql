@@ -1,7 +1,7 @@
 alter table public.book_nodes
-  add column archived_at timestamptz;
+  add column if not exists archived_at timestamptz;
 
-create index book_nodes_active_chapters_idx
+create index if not exists book_nodes_active_chapters_idx
   on public.book_nodes (book_id, position)
   where kind = 'chapter' and archived_at is null;
 
