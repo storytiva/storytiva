@@ -22,17 +22,14 @@ export default async function BookPage({
     .single();
   if (!book) notFound();
 
-  const { data: nodes } = await supabase.from("book_nodes")
-    .select("id,title,kind,position,content,revision")
-    .eq("book_id", bookId)
-    .eq("kind", "chapter")
-    .order("position");
-  const chapters = nodes ?? [];
-
-  const [{ data: savedPosition }, { data: chapterPositions }] = await Promise.all([
+  const [{ data: nodes }, { data: archivedNodes }, { data: savedPosition }, { data: chapterPositions }] = await Promise.all([
+    supabase.from("book_nodes").select("id,title,kind,position,content,revision").eq("book_id", bookId).eq("kind", "chapter").is("archived_at", null).order("position"),
+    supabase.from("book_nodes").select("id,title,kind,position").eq("book_id", bookId).eq("kind", "chapter").not("archived_at", "is", null).order("position"),
     supabase.from("book_positions").select("node_id,cursor_position").eq("book_id", bookId).maybeSingle(),
     supabase.from("book_node_positions").select("node_id,cursor_position").eq("book_id", bookId),
   ]);
+  const chapters = nodes ?? [];
+  const archivedChapters = archivedNodes ?? [];
 
   const node = chapters.find((chapter) => chapter.id === query.node)
     ?? chapters.find((chapter) => chapter.id === savedPosition?.node_id)
@@ -55,6 +52,7 @@ export default async function BookPage({
           language={book.language}
           node={node}
           chapters={chapters.map(({ id, title, position }) => ({ id, title, position }))}
+          archivedChapters={archivedChapters.map(({ id, title, position }) => ({ id, title, position }))}
           chapterPositions={positionMap}
           initialCursor={initialCursor}
         />
