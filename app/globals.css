@@ -161,3 +161,11 @@ button:hover { filter:brightness(1.08); }
 .archived-list li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 6px; color:var(--muted); font-size:.84rem; }
 .archived-list li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .archived-list .chapter-empty { padding:4px 0; }
+
+.export-menu { position:relative; align-self:center; margin-left:4px; }
+.export-menu summary { padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); cursor:pointer; font-size:.84rem; font-weight:600; list-style:none; }
+.export-menu summary::-webkit-details-marker { display:none; }
+.export-menu[open] > div { position:absolute; top:calc(100% + 6px); right:0; z-index:20; display:grid; min-width:180px; padding:6px; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(32 34 58 / 12%); }
+.export-menu a { padding:9px 10px; border-radius:6px; color:var(--ink); font-size:.86rem; }
+.export-menu a:hover { background:#f3f0f8; }
+@media(max-width:620px) { .export-menu { margin-left:0; } }
