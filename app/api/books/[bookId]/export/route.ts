@@ -212,12 +212,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { data: book } = await supabase.from("books").select("id,title").eq("id", bookId).single();
   if (!book) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const [{ data: active }, { data: archived }, { data: ideas }] = await Promise.all([
+  const [{ data: active, error: activeError }, { data: archived, error: archivedError }, { data: ideas, error: ideasError }] = await Promise.all([
     supabase.from("book_nodes").select("title,position,content").eq("book_id", bookId).eq("kind", "chapter").is("archived_at", null).order("position"),
     supabase.from("book_nodes").select("title,position,content").eq("book_id", bookId).eq("kind", "chapter").not("archived_at", "is", null).order("position"),
     supabase.from("book_ideas").select("body,status,created_at").eq("book_id", bookId).order("created_at", { ascending: true }).limit(5000),
   ]);
-  const chapters = active ?? [];
+  if (activeError || archivedError || ideasError) return NextResponse.json({ error: "export_failed" }, { status: 500 });\n\n  const chapters = active ?? [];
   const archivedChapters = archived ?? [];
   const savedIdeas = ideas ?? [];
   const filename = safeFilename(book.title);
