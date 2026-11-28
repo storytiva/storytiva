@@ -9,12 +9,14 @@ export function ChapterNavigator({
   bookId,
   language,
   chapters,
+  archivedChapters,
   activeChapterId,
   onOpenChapter,
 }: {
   bookId: string;
   language: string;
   chapters: ChapterItem[];
+  archivedChapters: ChapterItem[];
   activeChapterId: string;
   onOpenChapter: (chapterId: string) => Promise<void>;
 }) {
@@ -22,6 +24,7 @@ export function ChapterNavigator({
   const [title, setTitle] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [savingNew, setSavingNew] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState("");
 
   const createChapter = async (event: FormEvent<HTMLFormElement>) => {
@@ -87,6 +90,43 @@ export function ChapterNavigator({
     }
   };
 
+  const archiveChapter = async (chapter: ChapterItem) => {
+    if (chapters.length <= 1) {
+      setError("El libro debe conservar al menos un capítulo activo.");
+      return;
+    }
+    if (!window.confirm(`¿Quitar “${chapter.title}” de los capítulos activos? Se conservará en Archivados y podrás restaurarlo.`)) return;
+    setBusyId(chapter.id);
+    setError("");
+    try {
+      const response = await fetch(`/api/chapters/${chapter.id}/archive`, { method: "POST" });
+      if (response.status === 409) throw new Error("last");
+      if (!response.ok) throw new Error("archive");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message === "last"
+        ? "El libro debe conservar al menos un capítulo activo."
+        : "No se pudo archivar el capítulo.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const restoreChapter = async (chapter: ChapterItem) => {
+    setBusyId(chapter.id);
+    setError("");
+    try {
+      const response = await fetch(`/api/chapters/${chapter.id}/restore`, { method: "POST" });
+      if (!response.ok) throw new Error("restore");
+      setShowArchived(false);
+      router.refresh();
+    } catch {
+      setError("No se pudo restaurar el capítulo.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return <aside className="chapter-sidebar" aria-label="Navegación de capítulos">
     <header><p className="eyebrow">Estructura</p><h2>Capítulos</h2></header>
     <form className="chapter-create-form" onSubmit={createChapter}>
@@ -102,9 +142,20 @@ export function ChapterNavigator({
           <button type="button" aria-label={`Mover ${chapter.title} arriba`} title="Mover arriba" disabled={index === 0 || busyId === chapter.id} onClick={() => void moveChapter(chapter, "up")}>↑</button>
           <button type="button" aria-label={`Mover ${chapter.title} abajo`} title="Mover abajo" disabled={index === chapters.length - 1 || busyId === chapter.id} onClick={() => void moveChapter(chapter, "down")}>↓</button>
           <button type="button" aria-label={`Renombrar ${chapter.title}`} title="Cambiar nombre" disabled={busyId === chapter.id} onClick={() => void renameChapter(chapter)}>✎</button>
+          <button type="button" className="chapter-archive" aria-label={`Archivar ${chapter.title}`} title={chapters.length <= 1 ? "Debe quedar al menos un capítulo activo" : "Archivar capítulo"} disabled={chapters.length <= 1 || busyId === chapter.id} onClick={() => void archiveChapter(chapter)}>×</button>
         </div>
       </li>)}
     </ol>
     {!chapters.length && <p className="chapter-empty">Crea el primer capítulo para empezar.</p>}
+    <section className="archived-chapters">
+      <button type="button" className="archived-toggle" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>Archivados ({archivedChapters.length})</button>
+      {showArchived && <ul className="archived-list">
+        {!archivedChapters.length && <li className="chapter-empty">No hay capítulos archivados.</li>}
+        {archivedChapters.map((chapter) => <li key={chapter.id}>
+          <span>{chapter.title}</span>
+          <button type="button" className="secondary-button" disabled={busyId === chapter.id} onClick={() => void restoreChapter(chapter)}>{busyId === chapter.id ? "…" : "Restaurar"}</button>
+        </li>)}
+      </ul>}
+    </section>
   </aside>;
 }
