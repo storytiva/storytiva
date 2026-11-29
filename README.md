@@ -28,7 +28,7 @@ AI assistance is optional and should present suggestions separately so the autho
 | Writing Studio | P1 | Import a DOCX or Markdown draft and convert it into an editable book structure while preserving the source. |
 | Niche Hunter | P2 | Available: record and compare sourced findings by topic and market. |
 | Book Formatter | P2 | Available: preview the active manuscript, configure typography and front matter, and export EPUB or print to PDF. |
-| Cover Generator | P3 | Create and refine cover options without changing the manuscript. |
+| Cover Generator | P3 | Available: customize and export front covers from genre templates or author-provided artwork. |
 | Book Trailers | P3 | Prepare an author-approved storyboard and short promotional video. |
 
 Roadmap inclusion is not a promise of immediate availability or guaranteed market, sales, or ranking data.
@@ -79,6 +79,10 @@ Set the server-side `STORYTIVA_KEEPA_API_KEY` and `STORYTIVA_KEEPA_PILOT_USER_ID
 Open **Book Formatter** from a book, change the settings and update the preview. The check reports empty chapters and unsupported editor formatting before export. It uses active chapters in manuscript order. EPUB contains a navigation document even when the visible table of contents is omitted. For PDF, use the browser print dialog and confirm paper size, margins and page breaks in its final preview. This version produces an interior proof with no bleed, running headers or automatic page numbers. It does not certify printer acceptance.
 
 **Validate PDF for KDP** runs Hilvana in a browser worker. Start with a paperback interior in black ink on white paper without bleed. The default trim is 8.5 × 11 inches, with 6 × 9 and 5 × 8 also available. Select the PDF to see issues and affected pages. The local check handles files up to 50 MiB. The Amazon Print Previewer remains the final check before submission.
+
+## Cover Generator
+
+Open **Portada** from a book. Choose a style, compare three variants, and edit the title, subtitle and author. An optional PNG, JPEG or WebP illustration is processed locally. Confirm publication rights before downloading a design that uses an uploaded illustration. The Kindle eBook option exports a 1600 × 2560 JPEG. The digital option exports a 1800 × 2700 PNG. This release covers the front image and keeps editable settings in the open page. Full print covers with a spine and back panel are a separate step.
 
 ## Quality checks
 
