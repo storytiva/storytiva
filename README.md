@@ -78,6 +78,8 @@ Set the server-side `STORYTIVA_KEEPA_API_KEY` and `STORYTIVA_KEEPA_PILOT_USER_ID
 
 Open **Book Formatter** from a book, change the settings and update the preview. The check reports empty chapters and unsupported editor formatting before export. It uses active chapters in manuscript order. EPUB contains a navigation document even when the visible table of contents is omitted. For PDF, use the browser print dialog and confirm paper size, margins and page breaks in its final preview. This version produces an interior proof with no bleed, running headers or automatic page numbers. It does not certify printer acceptance.
 
+**Validate PDF for KDP** runs Hilvana in a browser worker. Start with a paperback interior in black ink on white paper without bleed. The default trim is 8.5 × 11 inches, with 6 × 9 and 5 × 8 also available. Select the PDF to see issues and affected pages. The local check handles files up to 50 MiB. The Amazon Print Previewer remains the final check before submission.
+
 ## Quality checks
 
 Run `npm test` on Node 22.17 or later to check manuscript exports. GitHub Actions also checks migrations, ownership and data integrity in PostgreSQL. See the [risk analysis and browser checklist](docs/qa-risk-analysis.md).

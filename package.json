@@ -13,6 +13,7 @@
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test qa/*.test.mjs"
   },
   "dependencies": {
+    "@hilvana/core": "0.18.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "@tiptap/pm": "3.35.0",

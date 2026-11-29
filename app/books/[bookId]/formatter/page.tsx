@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { fonts, formatOptions, formatQuery, renderManuscript, trimSizes } from "@/lib/book-formatter";
 import { loadFormatBook } from "@/lib/load-format-book";
+import { KdpPdfCheck } from "@/components/kdp-pdf-check";
 import { PrintBookButton } from "@/components/print-book-button";
 
 export default async function BookFormatterPage({ params, searchParams }: {
@@ -81,6 +82,7 @@ export default async function BookFormatterPage({ params, searchParams }: {
           </div>
         </>}
       </section>
+      <KdpPdfCheck />
     </div>
     {chapters.length > 0 && <div className="formatter-pages" lang={book.language} aria-label="Vista previa del libro">
       {options.titlePage && <section className="formatter-sheet formatter-title">
