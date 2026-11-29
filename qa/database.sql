@@ -15,6 +15,7 @@ declare
   first_chapter uuid;
   second_chapter uuid;
   milestone uuid;
+  approved_outline constant jsonb := '[{"id":"00000000-0000-4000-8000-000000000101","title":"Primero","summary":"Una guía"},{"id":"00000000-0000-4000-8000-000000000102","title":"Segundo","summary":"Otra guía"}]';
   idea uuid;
   saved record;
   first_text constant jsonb := '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Érase una vez"}]}]}';
@@ -79,7 +80,29 @@ begin
   assert exists(select 1 from public.book_ideas where id = idea and status = 'inbox'
     and body = 'Idea suelta'), 'Idea round trip preserves text';
 
+  assert public.append_outline_chapters(book, approved_outline) = 2, 'Explicit approval appends two chapters';
+  assert public.append_outline_chapters(book, approved_outline) = 0, 'Retry does not duplicate approved chapters';
+  assert (select array_agg(title order by position desc) = array['Segundo', 'Primero']
+    from public.book_nodes where id in ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102')),
+    'Approved ordering is preserved';
+  assert exists(select 1 from public.book_nodes where id = '00000000-0000-4000-8000-000000000101'
+    and content #>> '{content,0,content,0,text}' = 'Una guía'), 'Includes the approved writing guide';
+  assert exists(select 1 from public.book_nodes where id = first_chapter and content = first_text),
+    'Appending leaves the previous manuscript intact';
+  begin
+    perform public.append_outline_chapters(book, approved_outline || approved_outline);
+    raise exception 'Duplicate chapter IDs in one batch were accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid outline' then raise; end if;
+  end;
+
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  begin
+    perform public.append_outline_chapters(book, approved_outline);
+    raise exception 'Other account applied an outline';
+  exception when raise_exception then
+    if sqlerrm <> 'Book not found' then raise; end if;
+  end;
   assert not exists(select 1 from public.books where id = book), 'Other account cannot see book metadata';
   assert not exists(select 1 from public.book_nodes where book_id = book), 'Other account cannot see manuscript';
   assert not exists(select 1 from public.book_versions where book_id = book), 'Other account cannot see history';

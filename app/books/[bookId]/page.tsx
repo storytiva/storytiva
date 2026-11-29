@@ -45,7 +45,10 @@ export default async function BookPage({
   return <main className="workspace-shell">
     <header className="topbar">
       <div><Link className="wordmark" href="/books">Storytiva</Link><span className="breadcrumb"> / {book.title}</span></div>
-      <form action={signOut}><button className="secondary-button">Cerrar sesión</button></form>
+      <div className="button-row">
+        <Link className="secondary-button outline-link" href={`/books/${book.id}/outline`}>Esquema</Link>
+        <form action={signOut}><button className="secondary-button">Cerrar sesión</button></form>
+      </div>
     </header>
     {node
       ? <BookEditor
