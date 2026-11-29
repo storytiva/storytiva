@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsd, type AmazonSearch } from "@/lib/amazon-comparables";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { categories, confidenceLevels, evidenceKinds, sourceUrl, type Comparable, type Evidence } from "@/lib/niche-evidence";
 
@@ -7,13 +8,16 @@ type Search = { items?: Comparable[]; error?: string };
 type Props = {
   evidence: Evidence[];
   catalogEnabled: boolean;
+  amazonEnabled: boolean;
+  amazonAction: (previous: AmazonSearch, form: FormData) => Promise<AmazonSearch>;
   saveAction: (form: FormData) => Promise<{ message: string; saved?: boolean }>;
   searchAction: (previous: Search, form: FormData) => Promise<Search>;
 };
 
 const initialDraft: Partial<Evidence> = {};
 
-export function NicheWorkspace({ evidence, catalogEnabled, saveAction, searchAction }: Props) {
+export function NicheWorkspace({ evidence, catalogEnabled, amazonEnabled, amazonAction, saveAction, searchAction }: Props) {
+  const [amazon, dispatchAmazon, searchingAmazon] = useActionState(amazonAction, {});
   const [search, dispatchSearch, searching] = useActionState(searchAction, {});
   const [message, setMessage] = useState("");
   const [saving, startSave] = useTransition();
@@ -34,6 +38,50 @@ export function NicheWorkspace({ evidence, catalogEnabled, saveAction, searchAct
   }
 
   return <div className="niche-workspace">
+    <section className="outline-card" aria-labelledby="amazon-pilot">
+      <h2 id="amazon-pilot">Amazon.com · Tapa blanda</h2>
+      <p>Compara precios y posiciones BSR registradas por Keepa. Las posiciones pertenecen a la categoría indicada.</p>
+      {amazonEnabled ? <form action={dispatchAmazon}>
+        <fieldset disabled={searchingAmazon}>
+          <label>Palabras clave de Amazon
+            <input name="query" required minLength={2} maxLength={120} placeholder="Ej. cat coloring book" />
+          </label>
+          <button>{searchingAmazon ? "Buscando…" : "Buscar en Amazon.com"}</button>
+        </fieldset>
+      </form> : <p>La búsqueda integrada está disponible para la cuenta del piloto.</p>}
+      <p><a href="https://www.amazon.com/s?i=stripbooks" target="_blank" rel="noreferrer">Consultar libros en Amazon.com ↗</a></p>
+      {amazon.error && <p className="ideas-error" role="alert">{amazon.error}</p>}
+      {amazon.items && (amazon.items.length ? <>
+        <p role="status">{amazon.items.length} resultados en tapa blanda · {amazon.items.filter((book) => book.price).length} con precio · {amazon.items.filter((book) => book.rank).length} con BSR · {amazon.items.filter((book) => book.previousRank).length} con comparación histórica</p>
+        <ul>
+        {amazon.items.map((book) => {
+          const lastDate = [book.rank?.at, book.price?.at].filter((date): date is string => Boolean(date)).sort().at(-1);
+          const price = book.price ? formatUsd.format(book.price.value / 100) + " USD (" + book.price.at.slice(0, 10) + ")" : "Sin dato";
+          const rank = book.rank ? "#" + String(book.rank.value) + " (" + book.rank.at.slice(0, 10) + ")" : "Sin dato";
+          const past = book.previousRank ? "#" + String(book.previousRank.value) + " (" + book.previousRank.at.slice(0, 10) + ")" : "";
+          const category = book.category ?? "Sin categoría informada";
+          return <li key={book.asin}>
+            <a href={book.url} target="_blank" rel="noreferrer">{book.title}</a>
+            <div>ASIN {book.asin} · {category}</div>
+            <div>Precio de oferta nueva: {price} · BSR: {rank}</div>
+            {past && <div>BSR histórico de la misma categoría: {past}</div>}
+            <button className="secondary-button" type="button" disabled={saving} onClick={() => openDraft({
+              topic: amazon.query,
+              market: "Amazon.com · EE. UU. · tapa blanda",
+              category: "competition",
+              source_name: "Keepa · Amazon.com",
+              source_url: "https://keepa.com/#!product/1-" + book.asin,
+              observed_on: lastDate?.slice(0, 10),
+              finding: book.title + " · ASIN " + book.asin + "\nAmazon: " + book.url + "\nCategoría: " + category
+                + "\nPrecio de oferta nueva: " + price + "\nBSR: " + rank + (past ? "\nBSR histórico: " + past : ""),
+              evidence_kind: "observation",
+            })}>Registrar comparable de Amazon</button>
+          </li>;
+        })}
+        </ul>
+      </> : <p role="status">Keepa no identificó libros en tapa blanda entre los primeros resultados.</p>)}
+    </section>
+
     <section className="outline-card" aria-labelledby="niche-search">
       <h2 id="niche-search">Libros comparables</h2>
       <p>El catálogo ayuda a identificar títulos. La demanda se documenta con evidencia de mercado.</p>
