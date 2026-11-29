@@ -52,9 +52,13 @@ Open `http://localhost:3000`. Sign in with a magic link, create a book, start wr
 
 ## Outline Generator
 
-Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open.
+Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open. See [the decision on the eight-chapter limit](docs/adr/0003-outline-chapter-limit.md).
 
 Templates work locally without an API key. To enable the optional OpenAI button for an internal account, set `OPENAI_API_KEY`, `STORYTIVA_OUTLINE_MODEL` (a Responses API model with Structured Outputs), and `STORYTIVA_OUTLINE_USER_ID` (the user's Supabase Auth UUID) on the server. The AI option sends only the entered brief, the requested chapter count, and the book's language to OpenAI. Apply the outline migration before using the append action.
+
+## Writing Studio
+
+Open **Writing Studio** from a book. Upload a Markdown or DOCX file, choose which heading level starts each chapter and review the extracted text and titles. Confirm to append editable chapters and keep the exact input file under **Archivos originales**. Initial limits are 256 KiB per source, 100,000 characters, 3,000 text blocks and 40 chapters. Import preserves text and recognized headings. Advanced formatting, images and Word layout remain available in the original.
 
 ## Quality checks
 

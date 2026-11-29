@@ -96,7 +96,27 @@ begin
     if sqlerrm <> 'Invalid outline' then raise; end if;
   end;
 
+  assert public.import_book_draft(book, '00000000-0000-4000-8000-000000000200', 'draft.md', 'md', 'SG9sYQ==',
+    '[{"title":"Importado","content":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hola"}]}]}}]') = 1,
+    'Import adds editable chapters';
+  assert public.import_book_draft(book, '00000000-0000-4000-8000-000000000200', 'draft.md', 'md', 'SG9sYQ==', '[]') = 0,
+    'Retry does not duplicate the import';
+  assert exists(select 1 from public.book_imports where book_id = book and decode(source_base64, 'base64') = convert_to('Hola', 'UTF8')),
+    'Original bytes are preserved';
+  assert exists(select 1 from public.book_nodes where book_id = book and title = 'Importado'
+    and content #>> '{content,0,content,0,text}' = 'Hola'), 'Imported text is editable';
+  begin
+    perform public.import_book_draft(book, '00000000-0000-4000-8000-000000000201', 'broken.md', 'md', 'SG9sYQ==',
+      '[{"title":"Debe revertirse","content":{"type":"doc","content":[]}},{"title":""}]');
+    raise exception 'Incomplete batch was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid chapter' then raise; end if;
+  end;
+  assert not exists(select 1 from public.book_imports where name = 'broken.md'), 'Failed batch rolls back its source';
+  assert not exists(select 1 from public.book_nodes where title = 'Debe revertirse'), 'Failed batch rolls back its chapters';
+
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  assert not exists(select 1 from public.book_imports where book_id = book), 'Other account cannot see originals';
   begin
     perform public.append_outline_chapters(book, approved_outline);
     raise exception 'Other account applied an outline';

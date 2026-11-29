@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   manuscript:
-    name: Manuscript export
+    name: Manuscript import and export
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
