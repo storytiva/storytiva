@@ -24,7 +24,7 @@ AI assistance is optional and should present suggestions separately so the autho
 
 | Capability | Planned priority | Direction |
 | --- | --- | --- |
-| Outline Generator | P1 | Draft, edit, compare, and reorder a chapter-by-chapter outline. |
+| Outline Generator | P1 | Available: compare two proposals, edit and reorder them, and append selected chapters after approval. |
 | Writing Studio | P1 | Import a DOCX or Markdown draft and convert it into an editable book structure while preserving the source. |
 | Niche Hunter | P2 | Research a topic or niche with dated, traceable sources and clearly labeled estimates. |
 | Book Formatter | P2 | Preview styles and prepare exports for selected digital or print formats. |
@@ -49,6 +49,12 @@ npm run dev
 ```
 
 Open `http://localhost:3000`. Sign in with a magic link, create a book, start writing, capture unsorted ideas from the editor, and insert them into the open chapter when ready. Supabase Auth email delivery limits may apply until custom SMTP is configured.
+
+## Outline Generator
+
+Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open.
+
+Templates work locally without an API key. To enable the optional OpenAI button for an internal account, set `OPENAI_API_KEY`, `STORYTIVA_OUTLINE_MODEL` (a Responses API model with Structured Outputs), and `STORYTIVA_OUTLINE_USER_ID` (the user's Supabase Auth UUID) on the server. The AI option sends only the entered brief, the requested chapter count, and the book's language to OpenAI. Apply the outline migration before using the append action.
 
 ## Quality checks
 
