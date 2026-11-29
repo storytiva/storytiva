@@ -27,7 +27,7 @@ AI assistance is optional and should present suggestions separately so the autho
 | Outline Generator | P1 | Available: compare two proposals, edit and reorder them, and append selected chapters after approval. |
 | Writing Studio | P1 | Import a DOCX or Markdown draft and convert it into an editable book structure while preserving the source. |
 | Niche Hunter | P2 | Available: record and compare sourced findings by topic and market. |
-| Book Formatter | P2 | Preview styles and prepare exports for selected digital or print formats. |
+| Book Formatter | P2 | Available: preview the active manuscript, configure typography and front matter, and export EPUB or print to PDF. |
 | Cover Generator | P3 | Create and refine cover options without changing the manuscript. |
 | Book Trailers | P3 | Prepare an author-approved storyboard and short promotional video. |
 
@@ -73,6 +73,10 @@ The default Amazon.com pilot uses assisted capture without an API subscription. 
 Keepa is an optional provider for the pilot. Validate coverage with `cat coloring book` and `libro de colorear de gatos`. Record how many returned comparables have a new-offer price, a BSR and a prior BSR from the same category. A Keepa result can be saved as sourced competition evidence. A BSR is relative, and the pilot does not convert it into units sold or royalties.
 
 Set the server-side `STORYTIVA_KEEPA_API_KEY` and `STORYTIVA_KEEPA_PILOT_USER_ID` (the authorized Supabase Auth user UUID) only once Keepa access and rights to store/display the data in the intended pilot are confirmed. Confirm commercial reuse rights before expanding to customer accounts. Each submitted search uses Keepa's keyword endpoint and examines up to 20 returned products. It retains only entries whose binding is explicitly Paperback. Prices are in USD, data dates come from Keepa, and historical ranks are shown when a distinct recorded point exists on or before 30 days ago in the same category. Coverage for Kindle and other marketplaces is a separate validation step. [Keepa API](https://keepa.com/api-docs/product-search.html)
+
+## Book Formatter
+
+Open **Book Formatter** from a book, change the settings and update the preview. The check reports empty chapters and unsupported editor formatting before export. It uses active chapters in manuscript order. EPUB contains a navigation document even when the visible table of contents is omitted. For PDF, use the browser print dialog and confirm paper size, margins and page breaks in its final preview. This version produces an interior proof with no bleed, running headers or automatic page numbers. It does not certify printer acceptance.
 
 ## Quality checks
 
