@@ -208,3 +208,17 @@ button:hover { filter:brightness(1.08); }
 .niche-workspace li + li { margin-top:14px; }
 .niche-workspace li button { margin:6px 0 0 10px; padding:5px 9px; }
 .niche-finding { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.amazon-manual { margin-bottom:16px; }
+.niche-card-heading,.niche-search-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.niche-card-heading { justify-content:space-between; margin-bottom:14px; }
+.niche-card-heading h2,.amazon-manual h3,.niche-fold-body h3 { margin:0; }
+.niche-search-row { align-items:end; }
+.niche-search-row label { flex:1 1 270px; }
+.niche-search-link { display:inline-block; padding:10px 0; color:var(--accent); font-weight:600; text-decoration:underline; }
+.outline-card .niche-review { margin-top:16px; padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+.outline-card .niche-checkbox { display:flex; align-items:center; gap:8px; }
+.amazon-manual .niche-fold { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+.niche-fold > summary { cursor:pointer; font-weight:600; }
+.niche-fold-body { padding-top:14px; }
+.niche-rank-change { display:block; }
