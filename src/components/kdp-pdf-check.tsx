@@ -33,36 +33,67 @@ type CheckState =
 
 export function KdpPdfCheck() {
   const [state, setState] = useState<CheckState>({ phase: "idle" });
-  const workerRef = useRef<Worker | null>(null);
 
-  useEffect(() => () => workerRef.current?.terminate(), []);
+  const active = useRef<{ dispose: () => void } | null>(null);
+
+  useEffect(() => () => {
+    active.current?.dispose();
+    active.current = null;
+  }, []);
 
   async function review(file: File, spec: KdpSpec) {
+    if (active.current) return;
     if (!file.size || file.size > maxBytes) {
       setState({ phase: "failed", message: "Elige un PDF de hasta 50 MiB." });
       return;
     }
     setState({ phase: "checking" });
+
     let worker: Worker | undefined;
-    const fail = () => {
-      if (worker) worker.terminate();
-      if (workerRef.current === worker) workerRef.current = null;
-      setState({ phase: "failed", message: "Hilvana no pudo leer el PDF. Comprueba que se abre y que no tiene contraseña." });
+    let channel: MessageChannel | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = {
+      dispose() {
+        clearTimeout(timer);
+        channel?.port1.close();
+        channel?.port2.close();
+        worker?.terminate();
+      },
     };
+    active.current = attempt;
+
+    function finish(next: CheckState) {
+      if (active.current !== attempt) return;
+      active.current = null;
+      attempt.dispose();
+      setState(next);
+    }
+
+    const fail = () => finish({
+      phase: "failed",
+      message: "Hilvana no pudo leer el PDF. Comprueba que se abre y que no tiene contraseña.",
+    });
+
     try {
       worker = new Worker(new URL("./kdp-check-worker.ts", import.meta.url), { type: "module" });
-      workerRef.current = worker;
-      const bytes = await file.arrayBuffer();
-      if (workerRef.current !== worker) return;
-      worker.onmessage = (event: MessageEvent<KdpResponse>) => {
-        const result = event.data;
-        if ("failed" in result) return fail();
-        worker?.terminate();
-        workerRef.current = null;
-        setState({ phase: "done", report: result.report, name: file.name });
-      };
       worker.onerror = fail;
-      worker.postMessage({ bytes, spec } satisfies KdpRequest, [bytes]);
+      channel = new MessageChannel();
+      // Use a private channel: PDF.js also sends its own messages through the worker.
+      channel.port1.onmessage = (event: MessageEvent<KdpResponse | null>) => {
+        const result = event.data;
+        if (result?.type !== "report" || !result.report || typeof result.report.ok !== "boolean"
+          || !Array.isArray(result.report.issues) || !result.report.pageSize) return fail();
+        finish({ phase: "done", report: result.report, name: file.name });
+      };
+      channel.port1.onmessageerror = fail;
+      timer = setTimeout(() => finish({
+        phase: "failed",
+        message: "La revisión tardó demasiado. Reintenta con un PDF más pequeño.",
+      }), 120_000);
+
+      const bytes = await file.arrayBuffer();
+      if (active.current !== attempt) return;
+      worker.postMessage({ type: "storytiva:kdp-check", bytes, spec } satisfies KdpRequest, [bytes, channel.port2]);
     } catch {
       fail();
     }

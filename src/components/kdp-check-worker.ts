@@ -1,14 +1,22 @@
 import { kdpCheck, type KdpReport, type KdpSpec } from "@hilvana/core";
 
-export type KdpRequest = { bytes: ArrayBuffer; spec: KdpSpec };
-export type KdpResponse = { report: KdpReport } | { failed: true };
+export type KdpRequest = { type: "storytiva:kdp-check"; bytes: ArrayBuffer; spec: KdpSpec };
+export type KdpResponse = { type: "report"; report: KdpReport } | { type: "failed" };
 
-self.addEventListener("message", async (event: MessageEvent<KdpRequest>) => {
+self.addEventListener("message", async (event: MessageEvent<unknown>) => {
+  const message = event.data;
+  const reply = event.ports[0];
+  if (!message || typeof message !== "object" || !("type" in message)
+    || message.type !== "storytiva:kdp-check" || !reply) return;
+  event.stopImmediatePropagation();
+
   try {
-    const { bytes, spec } = event.data;
+    const { bytes, spec } = message as KdpRequest;
     const report = await kdpCheck(new Uint8Array(bytes), spec);
-    self.postMessage({ report } satisfies KdpResponse);
+    reply.postMessage({ type: "report", report } satisfies KdpResponse);
   } catch {
-    self.postMessage({ failed: true } satisfies KdpResponse);
+    reply.postMessage({ type: "failed" } satisfies KdpResponse);
+  } finally {
+    reply.close();
   }
 });
