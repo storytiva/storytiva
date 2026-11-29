@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BookEditor } from "@/components/book-editor";
+import { saveNextStep } from "./resume-actions";
 import { signOut } from "../../logout/actions";
 
 export default async function BookPage({
@@ -17,22 +18,24 @@ export default async function BookPage({
   if (!user) redirect("/login");
 
   const { data: book } = await supabase.from("books")
-    .select("id,title,language")
+    .select("id,title,language,next_step")
     .eq("id", bookId)
     .single();
   if (!book) notFound();
 
-  const [{ data: nodes }, { data: archivedNodes }, { data: savedPosition }, { data: chapterPositions }] = await Promise.all([
+  const [{ data: nodes }, { data: archivedNodes }, { data: savedPosition }, { data: chapterPositions }, { data: recentIdeas, error: ideasError }] = await Promise.all([
     supabase.from("book_nodes").select("id,title,kind,position,content,revision").eq("book_id", bookId).eq("kind", "chapter").is("archived_at", null).order("position"),
     supabase.from("book_nodes").select("id,title,kind,position").eq("book_id", bookId).eq("kind", "chapter").not("archived_at", "is", null).order("position"),
-    supabase.from("book_positions").select("node_id,cursor_position").eq("book_id", bookId).maybeSingle(),
+    supabase.from("book_positions").select("node_id,cursor_position,updated_at").eq("book_id", bookId).maybeSingle(),
     supabase.from("book_node_positions").select("node_id,cursor_position").eq("book_id", bookId),
+    supabase.from("book_ideas").select("id,body").eq("book_id", bookId).eq("status", "inbox").order("created_at", { ascending: false }).order("id").limit(3),
   ]);
   const chapters = nodes ?? [];
   const archivedChapters = archivedNodes ?? [];
 
+  const savedChapter = chapters.find((chapter) => chapter.id === savedPosition?.node_id);
   const node = chapters.find((chapter) => chapter.id === query.node)
-    ?? chapters.find((chapter) => chapter.id === savedPosition?.node_id)
+    ?? savedChapter
     ?? chapters[0];
   const positionMap = Object.fromEntries((chapterPositions ?? []).map((item) => [item.node_id, item.cursor_position]));
   const initialCursor = node
@@ -55,6 +58,16 @@ export default async function BookPage({
           archivedChapters={archivedChapters.map(({ id, title, position }) => ({ id, title, position }))}
           chapterPositions={positionMap}
           initialCursor={initialCursor}
+          resumeContext={{
+            nextStep: book.next_step,
+            recentIdeas: recentIdeas ?? [],
+            ideasUnavailable: Boolean(ideasError),
+            lastPosition: savedChapter && savedPosition
+              ? { title: savedChapter.title, updatedAt: savedPosition.updated_at }
+              : null,
+          }}
+          saveNextStepAction={saveNextStep.bind(null, book.id)}
+          isSavedChapter={node.id === savedChapter?.id}
         />
       : <p className="chapter-empty">Este libro aún no tiene capítulos.</p>}
   </main>;

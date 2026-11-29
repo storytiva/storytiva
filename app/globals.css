@@ -169,3 +169,15 @@ button:hover { filter:brightness(1.08); }
 .export-menu a { padding:9px 10px; border-radius:6px; color:var(--ink); font-size:.86rem; }
 .export-menu a:hover { background:#f3f0f8; }
 @media(max-width:620px) { .export-menu { margin-left:0; } }
+
+.writing-resume { margin-top:18px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+.writing-resume summary { cursor:pointer; font-weight:600; }
+.writing-resume-body { display:grid; gap:14px; padding-top:12px; font-size:.9rem; }
+.writing-resume-body p,.writing-resume-body h2,.writing-resume-body ul { margin:0; }
+.writing-resume-body h2 { margin-bottom:6px; font-size:.9rem; }
+.writing-resume-body li { display:-webkit-box; overflow:hidden; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.writing-resume-body ul { display:grid; gap:6px; padding-left:18px; }
+.writing-resume-body button { justify-self:start; padding:7px 12px; }
+.writing-resume-body form { display:grid; gap:8px; }
+.writing-resume-body textarea { width:100%; padding:8px; resize:vertical; border:1px solid var(--line); border-radius:8px; color:var(--ink); font:inherit; }
+.writing-resume-body [role="status"]:empty { display:none; }

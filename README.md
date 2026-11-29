@@ -14,7 +14,7 @@ The MVP focuses on the everyday work around a manuscript:
 - Write in chapters and sections with visible save status.
 - Capture loose ideas without first assigning a title, chapter, or tag.
 - Reorder chapters and move ideas into the manuscript.
-- Resume with the last writing point, recent notes, and author-selected next steps.
+- Resume at the saved cursor and open **Retomar escritura** to see recent inbox ideas and save a next step for the book.
 - Keep named versions and restore an earlier version safely.
 - Export the manuscript and notes to DOCX and Markdown.
 
