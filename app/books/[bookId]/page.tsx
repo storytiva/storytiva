@@ -39,7 +39,7 @@ export default async function BookPage({
     ?? chapters[0];
   const positionMap = Object.fromEntries((chapterPositions ?? []).map((item) => [item.node_id, item.cursor_position]));
   const initialCursor = node
-    ? positionMap[node.id] ?? (savedPosition?.node_id === node.id ? savedPosition.cursor_position : 0)
+    ? positionMap[node.id] ?? (savedPosition && savedPosition.node_id === node.id ? savedPosition.cursor_position : 0)
     : 0;
 
   return <main className="workspace-shell">
