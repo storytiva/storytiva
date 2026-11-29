@@ -38,17 +38,17 @@ export function NicheWorkspace({ evidence, catalogEnabled, amazonEnabled, amazon
   }
 
   return <div className="niche-workspace">
-    <section className="outline-card" aria-labelledby="amazon-pilot">
-      <h2 id="amazon-pilot">Amazon.com · Tapa blanda</h2>
+    {amazonEnabled && <section className="outline-card" aria-labelledby="amazon-pilot">
+      <h2 id="amazon-pilot">Amazon.com · Búsqueda con Keepa</h2>
       <p>Compara precios y posiciones BSR registradas por Keepa. Las posiciones pertenecen a la categoría indicada.</p>
-      {amazonEnabled ? <form action={dispatchAmazon}>
+      <form action={dispatchAmazon}>
         <fieldset disabled={searchingAmazon}>
           <label>Palabras clave de Amazon
             <input name="query" required minLength={2} maxLength={120} placeholder="Ej. cat coloring book" />
           </label>
           <button>{searchingAmazon ? "Buscando…" : "Buscar en Amazon.com"}</button>
         </fieldset>
-      </form> : <p>La búsqueda integrada está disponible para la cuenta del piloto.</p>}
+      </form>
       <p><a href="https://www.amazon.com/s?i=stripbooks" target="_blank" rel="noreferrer">Consultar libros en Amazon.com ↗</a></p>
       {amazon.error && <p className="ideas-error" role="alert">{amazon.error}</p>}
       {amazon.items && (amazon.items.length ? <>
@@ -80,7 +80,7 @@ export function NicheWorkspace({ evidence, catalogEnabled, amazonEnabled, amazon
         })}
         </ul>
       </> : <p role="status">Keepa no identificó libros en tapa blanda entre los primeros resultados.</p>)}
-    </section>
+    </section>}
 
     <section className="outline-card" aria-labelledby="niche-search">
       <h2 id="niche-search">Libros comparables</h2>

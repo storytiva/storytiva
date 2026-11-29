@@ -2,6 +2,7 @@
 
 import { amazonPilotEnabled, searchAmazonPaperbacks } from "@/lib/keepa-provider";
 import type { AmazonSearch } from "@/lib/amazon-comparables";
+import { amazonBookAsin, categoryKey, priceInCents } from "@/lib/amazon-manual";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { categories, confidenceLevels, evidenceKinds, sourceUrl, type Comparable } from "@/lib/niche-evidence";
@@ -94,4 +95,51 @@ export async function searchAmazon(bookId: string, _previous: AmazonSearch, form
   } catch {
     return { query, error: "Keepa no respondió o la cuenta no tiene cuota. Puedes continuar con evidencia manual." };
   }
+}
+
+export async function saveManualAmazon(bookId: string, form: FormData) {
+  const get = (name: string) => {
+    const value = form.get(name);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const asin = amazonBookAsin(get("url"));
+  const title = get("title");
+  const topic = get("topic");
+  const observed_on = get("date");
+  const inputPrice = get("price");
+  const price_cents = inputPrice ? priceInCents(inputPrice) : null;
+  const date = new Date(observed_on + "T00:00:00Z");
+  if (!asin || !title || title.length > 300 || !topic || topic.length > 120
+    || !/^\d{4}-\d{2}-\d{2}$/.test(observed_on) || !Number.isFinite(date.getTime())
+    || date.toISOString().slice(0, 10) !== observed_on || (inputPrice && price_cents === null)
+    || get("paperback") !== "on") return { error: "Revisa el enlace, la fecha, el precio y el formato del libro." };
+
+  const names = form.getAll("category");
+  const ranks = form.getAll("rank");
+  if (!names.length || names.length > 8 || names.length !== ranks.length) return { error: "Añade las categorías y los puestos observados." };
+  const seen = new Set<string>();
+  const rows = [];
+  for (let index = 0; index < names.length; index++) {
+    const name = names[index];
+    const rankText = ranks[index];
+    if (typeof name !== "string" || typeof rankText !== "string" || !/^\d{1,10}$/.test(rankText)) {
+      return { error: "Cada categoría necesita un número de puesto." };
+    }
+    const category = name.trim();
+    const category_key = categoryKey(category);
+    const rank = Number(rankText);
+    if (!category || category.length > 160 || category_key.length > 200 || seen.has(category_key)
+      || rank < 1 || rank > 2_147_483_647) return { error: "Revisa los puestos y evita repetir categorías." };
+    seen.add(category_key);
+    rows.push({ book_id: bookId, asin, title, topic, observed_on, category, category_key, rank, price_cents });
+  }
+
+  const book = await ownedBook(bookId);
+  if (!book) return { error: "Libro no disponible. Revisa tu sesión." };
+  const { error } = await book.supabase.from("book_amazon_observations").upsert(rows, {
+    onConflict: "book_id,asin,category_key,observed_on",
+  });
+  if (error) return { error: "No se pudo guardar la observación." };
+  revalidatePath("/books/" + bookId + "/niche");
+  return { saved: true };
 }
