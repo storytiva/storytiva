@@ -48,6 +48,7 @@ export default async function BookPage({
       <div className="button-row">
         <Link className="secondary-button outline-link" href={`/books/${book.id}/outline`}>Esquema</Link>
         <Link className="secondary-button outline-link" href={`/books/${book.id}/writing-studio`}>Writing Studio</Link>
+        <Link className="secondary-button outline-link" href={`/books/${book.id}/niche`}>Niche Hunter</Link>
         <form action={signOut}><button className="secondary-button">Cerrar sesión</button></form>
       </div>
     </header>
