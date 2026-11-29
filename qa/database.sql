@@ -115,7 +115,22 @@ begin
   assert not exists(select 1 from public.book_imports where name = 'broken.md'), 'Failed batch rolls back its source';
   assert not exists(select 1 from public.book_nodes where title = 'Debe revertirse'), 'Failed batch rolls back its chapters';
 
+  insert into public.book_niche_evidence
+    (book_id, topic, market, category, source_name, source_url, observed_on, confidence, evidence_kind, finding)
+  values (book, 'Libros de colorear', 'Colombia', 'demand', 'Fuente de prueba',
+    'https://example.org/report', '2026-11-28', 'medium', 'estimate', 'Observación de prueba');
+  assert exists (select 1 from public.book_niche_evidence where book_id = book and evidence_kind = 'estimate'),
+    'Owner can save and read sourced estimates';
+  begin
+    update public.book_niche_evidence set evidence_kind = 'unverified' where book_id = book;
+    raise exception 'Invalid evidence kind was accepted';
+  exception when check_violation then null;
+  end;
+
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  assert not exists (select 1 from public.book_niche_evidence where book_id = book), 'Other account cannot read evidence';
+  update public.book_niche_evidence set finding = 'Forbidden' where book_id = book;
+  assert not found, 'Other account cannot edit evidence';
   assert not exists(select 1 from public.book_imports where book_id = book), 'Other account cannot see originals';
   begin
     perform public.append_outline_chapters(book, approved_outline);

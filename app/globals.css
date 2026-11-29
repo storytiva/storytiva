@@ -201,3 +201,10 @@ button:hover { filter:brightness(1.08); }
 .import-sources { margin-top:16px; }
 .import-sources a { color:var(--accent); text-decoration:underline; overflow-wrap:anywhere; }
 .import-text { max-height:20rem; overflow:auto; padding:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.niche-workspace { display:grid; gap:16px; }
+.niche-fields { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.niche-workspace a { color:var(--accent); text-decoration:underline; overflow-wrap:anywhere; }
+.niche-workspace li + li { margin-top:14px; }
+.niche-workspace li button { margin:6px 0 0 10px; padding:5px 9px; }
+.niche-finding { white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -26,7 +26,7 @@ AI assistance is optional and should present suggestions separately so the autho
 | --- | --- | --- |
 | Outline Generator | P1 | Available: compare two proposals, edit and reorder them, and append selected chapters after approval. |
 | Writing Studio | P1 | Import a DOCX or Markdown draft and convert it into an editable book structure while preserving the source. |
-| Niche Hunter | P2 | Research a topic or niche with dated, traceable sources and clearly labeled estimates. |
+| Niche Hunter | P2 | Available: record and compare sourced findings by topic and market. |
 | Book Formatter | P2 | Preview styles and prepare exports for selected digital or print formats. |
 | Cover Generator | P3 | Create and refine cover options without changing the manuscript. |
 | Book Trailers | P3 | Prepare an author-approved storyboard and short promotional video. |
@@ -59,6 +59,12 @@ Templates work locally without an API key. To enable the optional OpenAI button 
 ## Writing Studio
 
 Open **Writing Studio** from a book. Upload a Markdown or DOCX file, choose which heading level starts each chapter and review the extracted text and titles. Confirm to append editable chapters and keep the exact input file under **Archivos originales**. Initial limits are 256 KiB per source, 100,000 characters, 3,000 text blocks and 40 chapters. Import preserves text and recognized headings. Advanced formatting, images and Word layout remain available in the original.
+
+## Niche Hunter
+
+Open **Niche Hunter** from a book to record evidence about demand, competition, reader needs and opportunities. Each record has a topic, market, source link, observation date, confidence assigned by the author, and a label for observation, estimate or hypothesis. The summary groups findings and can be filtered by topic and market. Consult sources directly using the catalog link or enter evidence from another source.
+
+For optional inline catalog lookup, set `STORYTIVA_OPEN_LIBRARY_CONTACT` to your application's contact email. Register your use case and follow the [Open Library API guidelines](https://openlibrary.org/developers/api). Storytiva sends search terms only on request, limits results to eight and configures revalidation after one hour. Catalog results are bibliographic comparables. Amazon BSR, sales, royalties and demand estimates require separately sourced evidence.
 
 ## Quality checks
 
