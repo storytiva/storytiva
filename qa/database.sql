@@ -127,7 +127,20 @@ begin
   exception when check_violation then null;
   end;
 
+  insert into public.book_amazon_observations
+    (book_id, asin, title, topic, observed_on, category, category_key, rank, price_cents)
+  values (book, '0123456789', 'Cat Coloring Book', 'cat coloring book', '2026-11-28', 'Books', 'books', 1000, 899);
+  insert into public.book_amazon_observations
+    (book_id, asin, title, topic, observed_on, category, category_key, rank)
+  values (book, '0123456789', 'Cat Coloring Book', 'cat coloring book', '2026-11-28', 'Books', 'books', 750)
+  on conflict (book_id, asin, category_key, observed_on) do update set rank = excluded.rank;
+  assert (select count(*) = 1 and max(rank) = 750 from public.book_amazon_observations where book_id = book),
+    'Same day capture updates the existing observation';
+
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  assert not exists (select 1 from public.book_amazon_observations where book_id = book), 'Other account cannot read captures';
+  update public.book_amazon_observations set rank = 1 where book_id = book;
+  assert not found, 'Other account cannot alter captures';
   assert not exists (select 1 from public.book_niche_evidence where book_id = book), 'Other account cannot read evidence';
   update public.book_niche_evidence set finding = 'Forbidden' where book_id = book;
   assert not found, 'Other account cannot edit evidence';
