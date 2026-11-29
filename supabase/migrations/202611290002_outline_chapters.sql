@@ -39,20 +39,19 @@ begin
   select coalesce(max(n.position), -1) + 1 into next_position
   from public.book_nodes n where n.book_id = target_book_id;
 
-  with inserted as (
-    insert into public.book_nodes (id, book_id, kind, title, position, content)
-    select (chapter.value->>'id')::uuid, target_book_id, 'chapter',
-      btrim(chapter.value->>'title'), next_position + (chapter.ordinality - 1)::integer,
-      jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
-        jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(
-          jsonb_build_object('type', 'text', 'text', btrim(chapter.value->>'summary'))
-        ))
+  insert into public.book_nodes (id, book_id, kind, title, position, content)
+  select (chapter.value->>'id')::uuid, target_book_id, 'chapter',
+    btrim(chapter.value->>'title'), next_position + (chapter.ordinality - 1)::integer,
+    jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+      jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(
+        jsonb_build_object('type', 'text', 'text', btrim(chapter.value->>'summary'))
       ))
-    from jsonb_array_elements(chapters) with ordinality as chapter(value, ordinality)
-    returning id
-  )
+    ))
+  from jsonb_array_elements(chapters) with ordinality as chapter(value, ordinality);
+
   insert into public.book_node_positions (node_id, book_id, owner_id, cursor_position)
-  select id, target_book_id, chapter_owner, 0 from inserted;
+  select c.id, target_book_id, chapter_owner, 0
+  from jsonb_to_recordset(chapters) as c(id uuid);
 
   update public.books set updated_at = now() where id = target_book_id;
   return chapter_count;
