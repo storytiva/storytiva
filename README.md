@@ -50,6 +50,10 @@ npm run dev
 
 Open `http://localhost:3000`. Sign in with a magic link, create a book, start writing, capture unsorted ideas from the editor, and insert them into the open chapter when ready. Supabase Auth email delivery limits may apply until custom SMTP is configured.
 
+## Quality checks
+
+Run `npm test` on Node 22.17 or later to check manuscript exports. GitHub Actions also checks migrations, ownership and data integrity in PostgreSQL. See the [risk analysis and browser checklist](docs/qa-risk-analysis.md).
+
 ## Security and data
 
 The Supabase migration enables row-level security and scopes book records, chapters, ideas, positions, and versions to their owner. The Supabase service-role key is not used by the application. Local unsaved drafts are held in this browser's IndexedDB; clearing browser data removes those local copies. Automatic checkpoints are created at most once every fifteen minutes per chapter, named milestones can be created from the editor, and restoring a version first saves the current text as a recovery point.

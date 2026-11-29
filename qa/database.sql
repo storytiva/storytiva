@@ -1,0 +1,101 @@
+\set ON_ERROR_STOP on
+begin;
+
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000002');
+
+set local plpgsql.check_asserts = on;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
+do $$
+declare
+  book uuid;
+  first_chapter uuid;
+  second_chapter uuid;
+  milestone uuid;
+  idea uuid;
+  saved record;
+  first_text constant jsonb := '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Érase una vez"}]}]}';
+  second_text constant jsonb := '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Second draft"}]}]}';
+  recovered constant jsonb := '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Borrador local"}]}]}';
+begin
+  book := public.create_book_with_first_chapter('Crónicas & tales', 'es');
+  assert (select language = 'es' from public.books where id = book), 'Book language';
+  assert (select count(*) = 1 from public.book_nodes where book_id = book), 'Exactly one initial chapter';
+  select node_id into strict first_chapter from public.book_positions where book_id = book;
+  assert first_chapter = (select id from public.book_nodes where book_id = book), 'Initial resume target';
+
+  select * into strict saved from public.save_book_node(first_chapter, 1, first_text);
+  assert saved.revision = 2 and saved.snapshot_created, 'First autosave creates a snapshot';
+  milestone := public.create_book_node_version(first_chapter, 'Primer hito');
+  assert exists(select 1 from public.book_versions where id = milestone and source = 'manual'
+    and label = 'Primer hito' and content = first_text), 'Named snapshot preserves text';
+  select * into strict saved from public.save_book_node(first_chapter, 2, second_text);
+  assert saved.revision = 3 and not saved.snapshot_created, 'Rapid saves avoid duplicate snapshots';
+  begin
+    perform public.save_book_node(first_chapter, 2, first_text);
+    raise exception 'Stale save was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'REVISION_CONFLICT' then raise; end if;
+  end;
+  assert exists(select 1 from public.book_nodes where id = first_chapter and revision = 3
+    and content = second_text), 'Conflict preserves the latest manuscript';
+
+  assert public.recover_book_node(first_chapter, 3, recovered) = 4, 'Recover local draft as a new revision';
+  assert exists(select 1 from public.book_versions where node_id = first_chapter and source = 'recovery'
+    and revision = 3 and content = second_text), 'Recovery backs up the cloud text';
+  assert public.restore_book_node_version(milestone) = 5, 'Restore advances the revision';
+  assert exists(select 1 from public.book_nodes where id = first_chapter and content = first_text), 'Restore replaces the manuscript';
+  assert exists(select 1 from public.book_versions where node_id = first_chapter and source = 'restore'
+    and revision = 4 and content = recovered), 'Restore backs up the displaced draft';
+
+  second_chapter := public.create_book_chapter(book, 'Segundo');
+  update public.book_nodes set title = 'Nuevo título' where id = second_chapter;
+  assert (select title = 'Nuevo título' from public.book_nodes where id = second_chapter), 'Chapter rename';
+  assert public.move_book_chapter(second_chapter, 'up'), 'Reorder chapters';
+  assert (select position = 0 from public.book_nodes where id = second_chapter), 'Persist chapter order';
+  assert not public.move_book_chapter(second_chapter, 'up'), 'Moving above the first chapter has no effect';
+  update public.book_node_positions set cursor_position = 12 where node_id = second_chapter;
+  assert public.archive_book_chapter(first_chapter), 'Archive active chapter';
+  assert exists(select 1 from public.book_positions where book_id = book
+    and node_id = second_chapter and cursor_position = 12), 'Archive transfers resume position';
+  assert not public.archive_book_chapter(first_chapter), 'Repeated archive has no effect';
+  begin
+    perform public.archive_book_chapter(second_chapter);
+    raise exception 'Last active chapter was archived';
+  exception when raise_exception then
+    if sqlerrm <> 'LAST_ACTIVE_CHAPTER' then raise; end if;
+  end;
+  assert public.restore_book_chapter(first_chapter), 'Restore archived chapter';
+  assert exists(select 1 from public.book_nodes where id = first_chapter and archived_at is null
+    and content = first_text and position > 0), 'Restore preserves text and appends the chapter';
+
+  insert into public.book_ideas (book_id, owner_id, body) values (book, auth.uid(), 'Idea suelta') returning id into idea;
+  assert (select status = 'inbox' from public.book_ideas where id = idea), 'New idea arrives in inbox';
+  update public.book_ideas set status = 'archived' where id = idea;
+  update public.book_ideas set status = 'inbox' where id = idea and status = 'archived';
+  assert exists(select 1 from public.book_ideas where id = idea and status = 'inbox'
+    and body = 'Idea suelta'), 'Idea round trip preserves text';
+
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  assert not exists(select 1 from public.books where id = book), 'Other account cannot see book metadata';
+  assert not exists(select 1 from public.book_nodes where book_id = book), 'Other account cannot see manuscript';
+  assert not exists(select 1 from public.book_versions where book_id = book), 'Other account cannot see history';
+  assert not exists(select 1 from public.book_ideas where book_id = book), 'Other account cannot see ideas';
+  assert not exists(select 1 from public.book_positions where book_id = book), 'Other account cannot see book position';
+  assert not exists(select 1 from public.book_node_positions where book_id = book), 'Other account cannot see chapter positions';
+
+  update public.book_nodes set title = 'Forbidden change' where id = first_chapter;
+  assert not found, 'Other account cannot update a chapter';
+  begin
+    perform public.save_book_node(first_chapter, 5, second_text);
+    raise exception 'Other account saved the manuscript';
+  exception when raise_exception then
+    if sqlerrm <> 'Node not found' then raise; end if;
+  end;
+end;
+$$;
+
+rollback;
