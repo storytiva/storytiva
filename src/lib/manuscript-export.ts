@@ -1,4 +1,4 @@
-export type RichNode = { type?: string; text?: string; attrs?: Record<string, unknown>; marks?: Array<{ type?: string }>; content?: RichNode[] };
+export type RichNode = { type?: string; text?: string; attrs?: Record<string, unknown>; marks?: Array<{ type?: string; attrs?: Record<string, unknown> }>; content?: RichNode[] };
 
 function inlineMarkdown(nodes: RichNode[] = []): string {
   return nodes.map((node) => {
@@ -135,7 +135,7 @@ function crc32(bytes: Buffer): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function zipStore(files: Array<{ name: string; data: string }>): Buffer {
+export function zipStore(files: Array<{ name: string; data: string }>): Buffer {
   const local: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
@@ -148,6 +148,7 @@ function zipStore(files: Array<{ name: string; data: string }>): Buffer {
     header.writeUInt16LE(20, 4);
     header.writeUInt16LE(0x0800, 6);
     header.writeUInt16LE(0, 8);
+    header.writeUInt16LE(0x21, 12); // 1980-01-01 in DOS format
     header.writeUInt32LE(crc, 14);
     header.writeUInt32LE(data.length, 18);
     header.writeUInt32LE(data.length, 22);
@@ -161,6 +162,7 @@ function zipStore(files: Array<{ name: string; data: string }>): Buffer {
     directory.writeUInt16LE(20, 6);
     directory.writeUInt16LE(0x0800, 8);
     directory.writeUInt16LE(0, 10);
+    directory.writeUInt16LE(0x21, 14);
     directory.writeUInt32LE(crc, 16);
     directory.writeUInt32LE(data.length, 20);
     directory.writeUInt32LE(data.length, 24);
