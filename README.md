@@ -66,6 +66,12 @@ Open **Niche Hunter** from a book to record evidence about demand, competition, 
 
 For optional inline catalog lookup, set `STORYTIVA_OPEN_LIBRARY_CONTACT` to your application's contact email. Register your use case and follow the [Open Library API guidelines](https://openlibrary.org/developers/api). Storytiva sends search terms only on request, limits results to eight and configures revalidation after one hour. Catalog results are bibliographic comparables. Amazon BSR, sales, royalties and demand estimates require separately sourced evidence.
 
+### Amazon.com pilot
+
+The next Niche Hunter milestone is Amazon.com paperback research, before expanding to more Amazon stores or formats. Validate coverage with `cat coloring book` and `libro de colorear de gatos`. Record how many returned comparables have a new-offer price, a BSR and a prior BSR from the same category. A provider result can be saved as sourced competition evidence. A BSR is relative, and the pilot does not convert it into units sold or royalties.
+
+Set the server-side `STORYTIVA_KEEPA_API_KEY` and `STORYTIVA_KEEPA_PILOT_USER_ID` (the authorized Supabase Auth user UUID) only once Keepa access and rights to store/display the data in the intended pilot are confirmed. Confirm commercial reuse rights before expanding to customer accounts. Each submitted search uses Keepa's keyword endpoint and examines up to 20 returned products. It retains only entries whose binding is explicitly Paperback. Prices are in USD, data dates come from Keepa, and historical ranks are shown when a distinct recorded point exists on or before 30 days ago in the same category. Coverage for Kindle and other marketplaces is a separate validation step. [Keepa API](https://keepa.com/api-docs/product-search.html)
+
 ## Quality checks
 
 Run `npm test` on Node 22.17 or later to check manuscript exports. GitHub Actions also checks migrations, ownership and data integrity in PostgreSQL. See the [risk analysis and browser checklist](docs/qa-risk-analysis.md).

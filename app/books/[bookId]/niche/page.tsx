@@ -1,9 +1,10 @@
+import { amazonPilotEnabled } from "@/lib/keepa-provider";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { NicheWorkspace } from "@/components/niche-workspace";
 import type { Evidence } from "@/lib/niche-evidence";
-import { saveEvidence, searchComparables } from "./actions";
+import { saveEvidence, searchAmazon, searchComparables } from "./actions";
 
 export default async function NichePage({ params }: { params: Promise<{ bookId: string }> }) {
   const { bookId } = await params;
@@ -24,6 +25,8 @@ export default async function NichePage({ params }: { params: Promise<{ bookId: 
     {error && <p className="ideas-error" role="alert">No se pudieron cargar los hallazgos guardados.</p>}
     <NicheWorkspace evidence={(data ?? []) as Evidence[]}
       catalogEnabled={Boolean(process.env.STORYTIVA_OPEN_LIBRARY_CONTACT?.trim())}
+      amazonEnabled={amazonPilotEnabled(user.id)}
+      amazonAction={searchAmazon.bind(null, book.id)}
       saveAction={saveEvidence.bind(null, book.id)}
       searchAction={searchComparables.bind(null, book.id)}
     />

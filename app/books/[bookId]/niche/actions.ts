@@ -1,5 +1,7 @@
 "use server";
 
+import { amazonPilotEnabled, searchAmazonPaperbacks } from "@/lib/keepa-provider";
+import type { AmazonSearch } from "@/lib/amazon-comparables";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { categories, confidenceLevels, evidenceKinds, sourceUrl, type Comparable } from "@/lib/niche-evidence";
@@ -9,7 +11,7 @@ async function ownedBook(bookId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data } = await supabase.from("books").select("language").eq("id", bookId).eq("owner_id", user.id).maybeSingle();
-  return data ? { supabase, language: data.language === "es" ? "es" : "en" } : null;
+  return data ? { supabase, userId: user.id, language: data.language === "es" ? "es" : "en" } : null;
 }
 
 export async function saveEvidence(bookId: string, form: FormData) {
@@ -76,5 +78,20 @@ export async function searchComparables(bookId: string, _previous: { items?: Com
     return { items };
   } catch {
     return { error: "Open Library no respondió. Puedes abrir su catálogo y registrar la fuente manualmente." };
+  }
+}
+
+export async function searchAmazon(bookId: string, _previous: AmazonSearch, form: FormData): Promise<AmazonSearch> {
+  const value = form.get("query");
+  if (typeof value !== "string" || value.trim().length < 2 || value.length > 120) {
+    return { error: "Escribe un tema de 2 a 120 caracteres." };
+  }
+  const book = await ownedBook(bookId);
+  if (!book || !amazonPilotEnabled(book.userId)) return { error: "El piloto de Amazon no está disponible para esta cuenta." };
+  const query = value.trim();
+  try {
+    return { query, items: await searchAmazonPaperbacks(query) };
+  } catch {
+    return { query, error: "Keepa no respondió o la cuenta no tiene cuota. Puedes continuar con evidencia manual." };
   }
 }
