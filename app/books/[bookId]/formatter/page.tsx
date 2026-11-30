@@ -25,7 +25,8 @@ export default async function BookFormatterPage({ params, searchParams }: {
 
   const { book } = result;
   const options = formatOptions((key) => typeof query[key] === "string" ? query[key] : undefined);
-  const { chapters, unsupported } = renderManuscript(book);
+  const kdpMode = query.output === "kdp";
+  const { chapters, unsupported } = renderManuscript(book, !kdpMode);
   const emptyChapters = chapters.filter((chapter) => chapter.empty);
   const pageSize = trimSizes[options.trim];
   const font = fonts[options.font].family;
@@ -38,7 +39,7 @@ export default async function BookFormatterPage({ params, searchParams }: {
     @media screen and (max-width:700px) { .formatter-sheet { padding:clamp(18px,6vw,${options.margin}in); min-height:0; } }
   `;
 
-  return <main className="formatter-workspace">
+  return <main className={kdpMode ? "formatter-workspace formatter-kdp" : "formatter-workspace"}>
     <style>{printCss}</style>
     <div className="formatter-controls">
       <Link href={`/books/${book.id}`}>← Volver al libro</Link>
@@ -47,6 +48,9 @@ export default async function BookFormatterPage({ params, searchParams }: {
       <form method="get" className="outline-card">
         <h2>Ajustar la vista previa</h2>
         <fieldset className="formatter-options">
+          <label>Perfil de salida<select name="output" defaultValue={kdpMode ? "kdp" : "proof"}>
+            <option value="proof">Prueba general</option><option value="kdp">Interior KDP · tapa blanda sin sangrado</option>
+          </select></label>
           <label>Tamaño de impresión<select name="trim" defaultValue={options.trim}>
             {Object.entries(trimSizes).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
           </select></label>
@@ -76,13 +80,14 @@ export default async function BookFormatterPage({ params, searchParams }: {
           {unsupported.length > 0 && <p>Formato que puede perderse: {unsupported.join(", ")}.</p>}
           {!emptyChapters.length && !unsupported.length && <p>No se detectaron capítulos vacíos ni formatos sin soporte.</p>}
           <p>Las descargas usan la última vista previa aplicada. El lector electrónico controla el tamaño del texto y la página del EPUB. Revisa la paginación final en el diálogo de impresión.</p>
+          {kdpMode && <p>En impresión, guarda el PDF base con escala al 100 % y desactiva los encabezados y pies del navegador. Luego selecciona el archivo en <a href="#kdp-pdf">Preparar o validar PDF para KDP</a>.</p>}
           <div className="button-row">
             <PrintBookButton />
             <a className="secondary-button outline-link" href={`/books/${book.id}/formatter/export?${formatQuery(options)}`}>Descargar EPUB</a>
           </div>
         </>}
       </section>
-      <KdpPdfCheck />
+      <KdpPdfCheck key={options.trim} initialTrim={options.trim} />
     </div>
     {chapters.length > 0 && <div className="formatter-pages" lang={book.language} aria-label="Vista previa del libro">
       {options.titlePage && <section className="formatter-sheet formatter-title">
@@ -91,7 +96,7 @@ export default async function BookFormatterPage({ params, searchParams }: {
       </section>}
       {options.contents && <section className="formatter-sheet">
         <h2>{book.language === "es" ? "Contenido" : "Contents"}</h2>
-        <ol>{chapters.map((chapter) => <li key={chapter.id}><a href={"#" + chapter.id}>{chapter.title}</a></li>)}</ol>
+        <ol>{chapters.map((chapter) => <li key={chapter.id}>{kdpMode ? chapter.title : <a href={"#" + chapter.id}>{chapter.title}</a>}</li>)}</ol>
       </section>}
       {chapters.map((chapter) => <section className="formatter-sheet" id={chapter.id} key={chapter.id}>
         <h2>{chapter.title}</h2>

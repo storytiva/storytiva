@@ -71,13 +71,14 @@ function safeLink(value: unknown): string | null {
   }
 }
 
-function renderNode(node: RichNode, unsupported: Set<string>): string {
+function renderNode(node: RichNode, unsupported: Set<string>, links: boolean): string {
   const type = node.type ?? "";
   if (type === "text") {
     let text = escapeXml(node.text ?? "").replace(/\r\n?|\n/g, "<br />");
     for (const mark of node.marks ?? []) {
       const kind = mark.type ?? "";
       if (kind === "link") {
+        if (!links) continue;
         const href = safeLink(mark.attrs?.href);
         if (href) text = '<a href="' + escapeXml(href) + '">' + text + '</a>';
         else unsupported.add("enlace no compatible");
@@ -96,7 +97,7 @@ function renderNode(node: RichNode, unsupported: Set<string>): string {
     const raw = (node.content ?? []).map((child) => child.text ?? "").join("");
     return "<pre><code>" + escapeXml(raw) + "</code></pre>";
   }
-  const inner = (node.content ?? []).map((child) => renderNode(child, unsupported)).join("");
+  const inner = (node.content ?? []).map((child) => renderNode(child, unsupported, links)).join("");
   if (type === "doc") return inner;
   const level = Number(node.attrs?.level);
   if (type === "heading") {
@@ -113,12 +114,12 @@ function renderNode(node: RichNode, unsupported: Set<string>): string {
   return inner;
 }
 
-export function renderManuscript(book: FormattedBook) {
+export function renderManuscript(book: FormattedBook, links = true) {
   const unsupported = new Set<string>();
   const chapters = book.chapters.map((chapter, index) => ({
     id: "chapter-" + (index + 1),
     title: chapter.title,
-    body: chapter.content ? renderNode(chapter.content, unsupported) : "",
+    body: chapter.content ? renderNode(chapter.content, unsupported, links) : "",
     empty: !chapter.content || !hasText(chapter.content),
   }));
   return { chapters, unsupported: [...unsupported] };
