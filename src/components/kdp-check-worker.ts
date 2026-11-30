@@ -1,4 +1,4 @@
-import { kdpCheck, kdpPrepare, type KdpPrepareReport, type KdpReport, type KdpSpec } from "@hilvana/core";
+import { inspect, kdpCheck, kdpPageRange, kdpPrepare, type KdpPrepareReport, type KdpReport, type KdpSpec } from "@hilvana/core";
 
 export type KdpRequest = { type: "storytiva:kdp-check"; bytes: ArrayBuffer; spec: KdpSpec; prepare?: { padToMinimum: boolean } };
 export type KdpResponse =
@@ -16,7 +16,10 @@ self.addEventListener("message", async (event: MessageEvent<unknown>) => {
     const { bytes, spec, prepare } = message as KdpRequest;
     const input = new Uint8Array(bytes);
     if (prepare) {
-      const prepared = await kdpPrepare(input, spec, { padToMinimum: prepare.padToMinimum });
+      const range = kdpPageRange(spec);
+      const padToMinimum = prepare.padToMinimum && range !== undefined
+        && (range.min - (await inspect(input)).pageCount) <= 10;
+      const prepared = await kdpPrepare(input, spec, { padToMinimum });
       const report = await kdpCheck(prepared.bytes, spec);
       const canDownload = report.ok && !report.issues.some((issue) =>
         issue.code === "KDP_TRANSPARENCY" || issue.code === "KDP_METADATA"

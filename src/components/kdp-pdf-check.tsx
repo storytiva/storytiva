@@ -124,7 +124,7 @@ export function KdpPdfCheck({ initialTrim }: { initialTrim: keyof typeof trimLab
         </label>
         <label className="kdp-padding">
           <input type="checkbox" name="pad" onChange={() => setState({ phase: "idle" })} />
-          Permitir páginas en blanco al final para alcanzar el mínimo
+          Completar el mínimo con páginas en blanco al final (hasta 10)
         </label>
         <div className="button-row">
           <button type="submit" name="mode" value="check" className="secondary-button">Revisar PDF</button>
@@ -158,7 +158,8 @@ export function KdpPdfCheck({ initialTrim }: { initialTrim: keyof typeof trimLab
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 15_000);
       }}>Descargar PDF para KDP</button>
-      : <p role="alert">La copia aún tiene hallazgos pendientes. Corrígelos en el original y vuelve a exportar. Si hay transparencias, aplánalas en el archivo de origen.</p>)}
+      : <p role="alert">La copia aún tiene hallazgos pendientes. Corrígelos en el original y vuelve a exportar. Si faltan más de diez páginas, añade contenido. Si hay transparencias, aplánalas en el archivo de origen.</p>)}
+    <p>Revisa las páginas en blanco que ya tenía el original: KDP permite hasta diez seguidas al final.</p>
     <p>Confirma el interior y la portada con <a href="https://kdp.amazon.com/en_US/help/topic/G200641240"
       target="_blank" rel="noreferrer">KDP Print Previewer</a> antes de publicar.</p>
   </section>;
