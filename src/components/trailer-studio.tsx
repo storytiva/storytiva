@@ -79,35 +79,46 @@ export function TrailerStudio({ bookTitle }: { bookTitle: string }) {
     } catch { fail(); }
   }
 
-  return <section>
-    <fieldset disabled={busy}>
-      <label>Sinopsis para el tráiler<textarea maxLength={480} value={synopsis} onChange={e => {
+  return <section className="trailer-workspace">
+    <div className="outline-card"><fieldset disabled={busy}>
+      <label>Sinopsis<textarea rows={4} readOnly={scenes.length > 0} aria-describedby="synopsis-help" maxLength={480} value={synopsis} onChange={e => {
         setSynopsis(e.target.value); setScenes([]); reset();
       }} /></label>
-      <button type="button" disabled={!synopsis.trim()} onClick={() => {
+      <small id="synopsis-help">{scenes.length ? "El guion ya está creado. Puedes editar cada escena más abajo." : "El título abre el video. Cada frase de la sinopsis se convierte en una escena."} · {synopsis.length}/480</small>
+      {scenes.length > 0 ? <button type="button" className="secondary-button" onClick={() => {
+        if (window.confirm("¿Volver a editar la sinopsis? Se descartarán los cambios del guion y el video generado.")) {
+          setScenes([]); reset();
+        }
+      }}>Volver a editar la sinopsis</button> : <button type="button" disabled={!synopsis.trim()} onClick={() => {
         reset();
         setScenes([bookTitle, ...(synopsis.trim().match(/[^.!?。！？]+[.!?。！？]*|[.!?。！？]+/gu) ?? [synopsis]).map(s => s.trim()).filter(Boolean)]);
-      }}>Aprobar sinopsis y crear guion</button>
-    </fieldset>
+      }}>Aprobar sinopsis y crear guion</button>}
+    </fieldset></div>
     {scenes.length > 0 && <>
-      <fieldset disabled={busy}>
+      <div className="outline-card"><fieldset disabled={busy}>
         <legend>Guion gráfico</legend>
-        {scenes.map((scene, i) => <label key={i}>Escena {i + 1} · 3 s<textarea value={scene} maxLength={480} onChange={e => {
+        <p>Revisa el texto que aparecerá en pantalla. Cada escena dura tres segundos.</p>
+        {scenes.map((scene, i) => <label key={i}>Escena {i + 1} · {i * 3}–{(i + 1) * 3} s<textarea rows={2} value={scene} maxLength={480} onChange={e => {
           reset(); setScenes(scenes.map((s, n) => n === i ? e.target.value : s));
         }} /></label>)}
-        <label>Estilo<select value={warm ? "warm" : "dark"} onChange={e => { reset(); setWarm(e.target.value === "warm"); }}>
+      </fieldset></div>
+      <div className="outline-card"><fieldset disabled={busy}>
+        <legend>Formato y exportación</legend>
+        <div className="trailer-options"><label>Estilo visual<select value={warm ? "warm" : "dark"} onChange={e => { reset(); setWarm(e.target.value === "warm"); }}>
           <option value="dark">Nocturno</option><option value="warm">Editorial</option>
         </select></label>
-        <label>Formato<select value={vertical ? "portrait" : "landscape"} onChange={e => { reset(); setVertical(e.target.value === "portrait"); }}>
+        <label>Orientación<select value={vertical ? "portrait" : "landscape"} onChange={e => { reset(); setVertical(e.target.value === "portrait"); }}>
           <option value="landscape">Horizontal · 1920 × 1080</option><option value="portrait">Vertical · 1080 × 1920</option>
         </select></label>
-        <p>{scenes.length * 3} segundos · Video sin audio · Generación local gratuita</p>
-        <label><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} /> Apruebo el guion y el formato</label>
-        <button type="button" disabled={!approved || scenes.some(s => !s.trim())} onClick={render}>Generar video</button>
+        </div>
+        <p>{scenes.length} escenas · {scenes.length * 3} segundos · Video sin audio · Generación local gratuita</p>
+        <label className="niche-checkbox"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} /> Apruebo el guion y el formato</label>
+        <button type="button" disabled={!approved || scenes.some(s => !s.trim())} onClick={render}>{busy ? "Generando…" : "Generar video"}</button>
+        {scenes.some(s => !s.trim()) && <small>Completa el texto de las escenas vacías para generar el video.</small>}
       </fieldset>
       <canvas ref={canvas} width={vertical ? 1080 : 1920} height={vertical ? 1920 : 1080} hidden />
       <p role="status">{message}</p>
-      {url && <><video src={url} controls style={{ maxWidth: "100%", maxHeight: "55vh" }} /><p><a href={url} download={bookTitle + "-trailer." + ext}>Descargar {ext.toUpperCase()}</a></p></>}
-    </>}
+      {url && <><h2>Video generado</h2><video src={url} controls style={{ maxWidth: "100%", maxHeight: "55vh" }} /><p><a href={url} download={bookTitle + "-trailer." + ext}>Descargar {ext.toUpperCase()}</a></p></>}
+    </div></>}
   </section>;
 }
