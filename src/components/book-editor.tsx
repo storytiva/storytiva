@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { SelectionSummary } from "@/components/selection-summary";
 import { ProjectMemory } from "@/components/project-memory";
 import type { MemoryCard, MemoryOrigin } from "@/lib/project-memory";
 import type { Editor } from "@tiptap/react";
@@ -15,9 +16,9 @@ import { IdeasInbox } from "@/components/ideas-inbox";
 import { ChapterNavigator, type ChapterItem } from "@/components/chapter-navigator";
 
 type NodeData = { id: string; title: string; content: Record<string, unknown>; revision: number };
-type Props = { cards: MemoryCard[]; initialMemory?: string; memoryUnavailable: boolean; bookId: string; bookTitle: string; language: string; node: NodeData; chapters: ChapterItem[]; archivedChapters: ChapterItem[]; chapterPositions: Record<string, number>; initialCursor: number; resumeContext: ResumeContext; saveNextStepAction: (previous: string, data: FormData) => Promise<string>; isSavedChapter: boolean };
+type Props = { summaryAvailable: boolean; cards: MemoryCard[]; initialMemory?: string; memoryUnavailable: boolean; bookId: string; bookTitle: string; language: string; node: NodeData; chapters: ChapterItem[]; archivedChapters: ChapterItem[]; chapterPositions: Record<string, number>; initialCursor: number; resumeContext: ResumeContext; saveNextStepAction: (previous: string, data: FormData) => Promise<string>; isSavedChapter: boolean };
 
-export function BookEditor({ cards, initialMemory, memoryUnavailable, bookId, bookTitle, language, node, chapters, archivedChapters, chapterPositions, initialCursor, resumeContext, saveNextStepAction, isSavedChapter }: Props) {
+export function BookEditor({ summaryAvailable, cards, initialMemory, memoryUnavailable, bookId, bookTitle, language, node, chapters, archivedChapters, chapterPositions, initialCursor, resumeContext, saveNextStepAction, isSavedChapter }: Props) {
   const router = useRouter();
   const [revision, setRevision] = useState(node.revision);
   const [status, setStatus] = useState("Guardado");
@@ -26,6 +27,7 @@ export function BookEditor({ cards, initialMemory, memoryUnavailable, bookId, bo
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ideasOpen, setIdeasOpen] = useState(false);
   const [memory, setMemory] = useState<{ origin: MemoryOrigin | null } | null>(null);
+  const [summary, setSummary] = useState<MemoryOrigin | null>(null);
   const [memoryNotice, setMemoryNotice] = useState("");
   function showOrigin(current: Editor, card: MemoryCard) {
     const doc = current.state.doc;
@@ -191,7 +193,19 @@ export function BookEditor({ cards, initialMemory, memoryUnavailable, bookId, bo
       const excerpt = editor.state.doc.textBetween(from, to, "\n");
       if (!excerpt.trim() || excerpt.length > 2000) { setMemoryNotice("Selecciona entre 1 y 2000 caracteres del capítulo."); return; }
       setMemoryNotice(""); setMemory({ origin: { start_pos: from, end_pos: to, excerpt } });
-    }}>Guardar en memoria</button><details className="export-menu"><summary>Exportar</summary><div><a href={`/api/books/${bookId}/export?format=md`}>Markdown (.md)</a><a href={`/api/books/${bookId}/export?format=docx`}>Word (.docx)</a></div></details></div>{memoryNotice && <p role="status">{memoryNotice}</p>}
+    }}>Guardar en memoria</button>{summaryAvailable && <button type="button" className="secondary-button" onMouseDown={e => e.preventDefault()} onClick={() => {
+      if (!editor) return;
+      const { from, to } = editor.state.selection;
+      const excerpt = editor.state.doc.textBetween(from, to, "\n");
+      if (!excerpt.trim() || excerpt.length > 8000) { setMemoryNotice("Selecciona un pasaje de hasta 8000 caracteres para resumir."); return; }
+      setMemoryNotice(""); setSummary({ start_pos: from, end_pos: to, excerpt });
+    }}>Resumir selección</button>}<details className="export-menu"><summary>Exportar</summary><div><a href={`/api/books/${bookId}/export?format=md`}>Markdown (.md)</a><a href={`/api/books/${bookId}/export?format=docx`}>Word (.docx)</a></div></details></div>{memoryNotice && <p role="status">{memoryNotice}</p>}
+    {summary && <SelectionSummary key={JSON.stringify(summary)} bookId={bookId} passage={summary.excerpt} cards={cards}
+      close={() => setSummary(null)} insert={text => {
+        if (!editor || conflict || summary.end_pos > editor.state.doc.content.size ||
+          editor.state.doc.textBetween(summary.start_pos, summary.end_pos, "\n") !== summary.excerpt) return false;
+        return editor.chain().focus().insertContentAt(summary.end_pos, { type: "text", text: " " + text }).run();
+      }} />}
     {memory && <ProjectMemory key={JSON.stringify(memory)} bookId={bookId} nodeId={node.id} origin={memory.origin} cards={cards}
       chapters={chapters} unavailable={memoryUnavailable} close={() => setMemory(null)}
       visit={card => { if (editor && card.node_id === node.id) showOrigin(editor, card); else void openChapter(card.node_id, card.id); }} />}
