@@ -12,10 +12,10 @@ export default async function BookTrailerPage({ params }: { params: Promise<{ bo
     .eq("owner_id", user.id).maybeSingle();
   if (!book) notFound();
 
-  return <main className="content-column outline-page cover-page">
+  return <main className="content-column outline-page">
     <Link href={`/books/${book.id}`}>← Volver al libro</Link>
     <p className="eyebrow">{book.title}</p>
-    <h1>Book Trailers</h1>
+    <h1>Crear tráiler del libro</h1>
     <TrailerStudio bookTitle={book.title} />
   </main>;
 }

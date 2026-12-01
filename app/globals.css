@@ -268,3 +268,11 @@ button:hover { filter:brightness(1.08); }
   .formatter-kdp .formatter-sheet { background:transparent; color:#000; box-shadow:none; }
   .formatter-kdp .formatter-sheet a { color:inherit; }
 }
+
+.trailer-workspace { display: grid; gap: 16px; }
+.trailer-workspace .outline-card { min-width: 0; }
+.trailer-workspace legend { margin-top: 0; font-size: 1.15rem; }
+.trailer-workspace p { margin: 0; }
+.trailer-workspace small { color: var(--muted); }
+.trailer-workspace [role="status"]:not(:empty) { margin-top: 12px; }
+.trailer-options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
