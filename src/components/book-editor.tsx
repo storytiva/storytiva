@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { ProjectMemory } from "@/components/project-memory";
+import type { MemoryCard, MemoryOrigin } from "@/lib/project-memory";
+import type { Editor } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { WritingResume, type ResumeContext } from "@/components/writing-resume";
 import StarterKit from "@tiptap/starter-kit";
@@ -12,9 +15,9 @@ import { IdeasInbox } from "@/components/ideas-inbox";
 import { ChapterNavigator, type ChapterItem } from "@/components/chapter-navigator";
 
 type NodeData = { id: string; title: string; content: Record<string, unknown>; revision: number };
-type Props = { bookId: string; bookTitle: string; language: string; node: NodeData; chapters: ChapterItem[]; archivedChapters: ChapterItem[]; chapterPositions: Record<string, number>; initialCursor: number; resumeContext: ResumeContext; saveNextStepAction: (previous: string, data: FormData) => Promise<string>; isSavedChapter: boolean };
+type Props = { cards: MemoryCard[]; initialMemory?: string; memoryUnavailable: boolean; bookId: string; bookTitle: string; language: string; node: NodeData; chapters: ChapterItem[]; archivedChapters: ChapterItem[]; chapterPositions: Record<string, number>; initialCursor: number; resumeContext: ResumeContext; saveNextStepAction: (previous: string, data: FormData) => Promise<string>; isSavedChapter: boolean };
 
-export function BookEditor({ bookId, bookTitle, language, node, chapters, archivedChapters, chapterPositions, initialCursor, resumeContext, saveNextStepAction, isSavedChapter }: Props) {
+export function BookEditor({ cards, initialMemory, memoryUnavailable, bookId, bookTitle, language, node, chapters, archivedChapters, chapterPositions, initialCursor, resumeContext, saveNextStepAction, isSavedChapter }: Props) {
   const router = useRouter();
   const [revision, setRevision] = useState(node.revision);
   const [status, setStatus] = useState("Guardado");
@@ -22,6 +25,33 @@ export function BookEditor({ bookId, bookTitle, language, node, chapters, archiv
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ideasOpen, setIdeasOpen] = useState(false);
+  const [memory, setMemory] = useState<{ origin: MemoryOrigin | null } | null>(null);
+  const [memoryNotice, setMemoryNotice] = useState("");
+  function showOrigin(current: Editor, card: MemoryCard) {
+    const doc = current.state.doc;
+    let from = card.start_pos, to = card.end_pos;
+    if (to > doc.content.size || doc.textBetween(from, to, "\n") !== card.excerpt) {
+      const matches: number[] = [];
+      doc.descendants((node, pos) => {
+        if (!node.isTextblock) return;
+        const text = node.textBetween(0, node.content.size, "", "\ufffc");
+        let at = text.indexOf(card.excerpt);
+        while (at >= 0) {
+          matches.push(pos + 1 + at);
+          at = text.indexOf(card.excerpt, at + 1);
+        }
+        return false;
+      });
+      if (matches.length !== 1) {
+        setMemoryNotice("El fragmento cambió o aparece varias veces. Consulta la cita original en la ficha.");
+        setMemory({ origin: null });
+        return;
+      }
+      from = matches[0]; to = from + card.excerpt.length;
+    }
+    setMemoryNotice(""); setMemory(null);
+    current.chain().focus().setTextSelection({ from, to }).scrollIntoView().run();
+  }
   const savedRevision = useRef(node.revision);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveInFlight = useRef<Promise<boolean> | null>(null);
@@ -33,6 +63,8 @@ export function BookEditor({ bookId, bookTitle, language, node, chapters, archiv
     immediatelyRender: false,
     editorProps: { attributes: { class: "manuscript-editor", "aria-label": "Manuscript editor" } },
     onCreate: ({ editor: current }) => {
+      const source = cards.find(card => card.id === initialMemory && card.node_id === node.id);
+      if (source) { showOrigin(current, source); return; }
       if (initialCursor <= 0) return;
       const { doc, tr } = current.state;
       const position = Math.min(initialCursor, doc.content.size);
@@ -117,7 +149,7 @@ export function BookEditor({ bookId, bookTitle, language, node, chapters, archiv
     return () => { active = false; if (saveTimer.current) clearTimeout(saveTimer.current); if (positionTimer.current) clearTimeout(positionTimer.current); };
   }, [node.id]);
 
-  const openChapter = async (chapterId: string) => {
+  const openChapter = async (chapterId: string, memoryId?: string) => {
     if (chapterId === node.id || !editor) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
@@ -130,7 +162,7 @@ export function BookEditor({ bookId, bookTitle, language, node, chapters, archiv
       if (!saveCurrentPosition.ok) throw new Error("position");
       const activateChapter = await fetch(`/api/books/${bookId}/position`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nodeId: chapterId, cursorPosition: targetPosition }) });
       if (!activateChapter.ok) throw new Error("position");
-      router.push(`/books/${bookId}?node=${encodeURIComponent(chapterId)}`);
+      router.push(`/books/${bookId}?node=${encodeURIComponent(chapterId)}${memoryId ? "&memory=" + encodeURIComponent(memoryId) : ""}`);
     } catch {
       setStatus("No se pudo guardar la posición del capítulo.");
     }
@@ -152,5 +184,16 @@ export function BookEditor({ bookId, bookTitle, language, node, chapters, archiv
     onContinue={() => { editor?.commands.focus(); }}
     editorReady={Boolean(editor)}
     isSavedChapter={isSavedChapter}
-  /><div className="editor-toolbar"><span>Revisión {revision}</span><span>·</span><span>El contenido se guarda automáticamente</span><button type="button" className="secondary-button ideas-button" onClick={() => setIdeasOpen(true)}>Ideas sueltas</button><button type="button" className="secondary-button history-button" onClick={() => setHistoryOpen(true)}>Historial</button><details className="export-menu"><summary>Exportar</summary><div><a href={`/api/books/${bookId}/export?format=md`}>Markdown (.md)</a><a href={`/api/books/${bookId}/export?format=docx`}>Word (.docx)</a></div></details></div><div className="editor-paper"><EditorContent editor={editor}/></div>{ideasOpen && <IdeasInbox bookId={bookId} onClose={() => { setIdeasOpen(false); router.refresh(); }} onInsertIdea={async (body) => { if (!editor) return false; editor.chain().focus("end").insertContent({ type: "paragraph", content: [{ type: "text", text: body }] }).run(); if (saveTimer.current) clearTimeout(saveTimer.current); saveTimer.current = null; return save(editor.getJSON()); }}/>}{historyOpen && <VersionHistory nodeId={node.id} currentContent={editor?.getJSON() ?? node.content} beforeCheckpoint={async () => editor ? save(editor.getJSON()) : false} onClose={() => setHistoryOpen(false)} onRestored={() => window.location.reload()}/>}</section></div>;
+  /><div className="editor-toolbar"><span>Revisión {revision}</span><span>·</span><span>El contenido se guarda automáticamente</span><button type="button" className="secondary-button ideas-button" onClick={() => setIdeasOpen(true)}>Ideas sueltas</button><button type="button" className="secondary-button history-button" onClick={() => setHistoryOpen(true)}>Historial</button><button type="button" className="secondary-button" onClick={() => { setMemoryNotice(""); setMemory({ origin: null }); }}>Memoria del proyecto</button>
+    <button type="button" className="secondary-button" onMouseDown={e => e.preventDefault()} onClick={() => {
+      if (!editor) return;
+      const { from, to } = editor.state.selection;
+      const excerpt = editor.state.doc.textBetween(from, to, "\n");
+      if (!excerpt.trim() || excerpt.length > 2000) { setMemoryNotice("Selecciona entre 1 y 2000 caracteres del capítulo."); return; }
+      setMemoryNotice(""); setMemory({ origin: { start_pos: from, end_pos: to, excerpt } });
+    }}>Guardar en memoria</button><details className="export-menu"><summary>Exportar</summary><div><a href={`/api/books/${bookId}/export?format=md`}>Markdown (.md)</a><a href={`/api/books/${bookId}/export?format=docx`}>Word (.docx)</a></div></details></div>{memoryNotice && <p role="status">{memoryNotice}</p>}
+    {memory && <ProjectMemory key={JSON.stringify(memory)} bookId={bookId} nodeId={node.id} origin={memory.origin} cards={cards}
+      chapters={chapters} unavailable={memoryUnavailable} close={() => setMemory(null)}
+      visit={card => { if (editor && card.node_id === node.id) showOrigin(editor, card); else void openChapter(card.node_id, card.id); }} />}
+    <div className="editor-paper"><EditorContent editor={editor}/></div>{ideasOpen && <IdeasInbox bookId={bookId} onClose={() => { setIdeasOpen(false); router.refresh(); }} onInsertIdea={async (body) => { if (!editor) return false; editor.chain().focus("end").insertContent({ type: "paragraph", content: [{ type: "text", text: body }] }).run(); if (saveTimer.current) clearTimeout(saveTimer.current); saveTimer.current = null; return save(editor.getJSON()); }}/>}{historyOpen && <VersionHistory nodeId={node.id} currentContent={editor?.getJSON() ?? node.content} beforeCheckpoint={async () => editor ? save(editor.getJSON()) : false} onClose={() => setHistoryOpen(false)} onRestored={() => window.location.reload()}/>}</section></div>;
 }
