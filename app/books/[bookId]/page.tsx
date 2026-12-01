@@ -10,7 +10,7 @@ export default async function BookPage({
   searchParams,
 }: {
   params: Promise<{ bookId: string }>;
-  searchParams: Promise<{ node?: string }>;
+  searchParams: Promise<{ node?: string; memory?: string }>;
 }) {
   const [{ bookId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
@@ -23,11 +23,12 @@ export default async function BookPage({
     .single();
   if (!book) notFound();
 
-  const [{ data: nodes }, { data: archivedNodes }, { data: savedPosition }, { data: chapterPositions }, { data: recentIdeas, error: ideasError }] = await Promise.all([
+  const [{ data: nodes }, { data: archivedNodes }, { data: savedPosition }, { data: chapterPositions }, { data: cards, error: memoryError }, { data: recentIdeas, error: ideasError }] = await Promise.all([
     supabase.from("book_nodes").select("id,title,kind,position,content,revision").eq("book_id", bookId).eq("kind", "chapter").is("archived_at", null).order("position"),
     supabase.from("book_nodes").select("id,title,kind,position").eq("book_id", bookId).eq("kind", "chapter").not("archived_at", "is", null).order("position"),
     supabase.from("book_positions").select("node_id,cursor_position,updated_at").eq("book_id", bookId).maybeSingle(),
     supabase.from("book_node_positions").select("node_id,cursor_position").eq("book_id", bookId),
+    supabase.from("book_memory").select("id,node_id,kind,body,excerpt,start_pos,end_pos,revision,book_nodes!inner(book_id)").eq("book_nodes.book_id", bookId).order("created_at", { ascending: false }),
     supabase.from("book_ideas").select("id,body").eq("book_id", bookId).eq("status", "inbox").order("created_at", { ascending: false }).order("id").limit(3),
   ]);
   const chapters = nodes ?? [];
@@ -59,6 +60,9 @@ export default async function BookPage({
       ? <BookEditor
           key={node.id}
           bookId={book.id}
+          cards={cards ?? []}
+          memoryUnavailable={Boolean(memoryError)}
+          initialMemory={query.memory}
           bookTitle={book.title}
           language={book.language}
           node={node}

@@ -137,7 +137,15 @@ begin
   assert (select count(*) = 1 and max(rank) = 750 from public.book_amazon_observations where book_id = book),
     'Same day capture updates the existing observation';
 
+  insert into public.book_memory(node_id,kind,body,excerpt,start_pos,end_pos)
+  values(first_chapter,'decisión','Usar el término original','original',1,9);
+  update public.book_memory set body = 'Revisado', revision = 2 where node_id = first_chapter;
+  assert found, 'Owner can update memory';
+
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+  assert not exists(select 1 from public.book_memory where node_id = first_chapter), 'Memory isolated by owner';
+  delete from public.book_memory where node_id = first_chapter;
+  assert not found, 'Other author cannot delete memory';
   assert not exists (select 1 from public.book_amazon_observations where book_id = book), 'Other account cannot read captures';
   update public.book_amazon_observations set rank = 1 where book_id = book;
   assert not found, 'Other account cannot alter captures';
