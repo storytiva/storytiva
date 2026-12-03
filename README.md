@@ -88,6 +88,16 @@ Open **Portada** from a book. Choose a style, compare three variants, and edit t
 
 Run `npm test` on Node 22.17 or later to check manuscript exports. GitHub Actions also checks migrations, ownership and data integrity in PostgreSQL. See the [risk analysis and browser checklist](docs/qa-risk-analysis.md).
 
+To run the browser regression for **Resumir selección**:
+
+```bash
+npm ci
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+The suite starts Storytiva on port 3147 and fake services on port 3148 (loopback only). It uses a fictional manuscript, a simulated Supabase session and a local stand-in for OpenAI. It needs no secrets or real accounts. It checks consent and the exact server-side provider payload, discarding without changes, and insertion with autosave after the author confirms. It does not test Supabase Auth/RLS or OpenAI itself.
+
 ## Security and data
 
 The Supabase migration enables row-level security and scopes book records, chapters, ideas, positions, and versions to their owner. The Supabase service-role key is not used by the application. Local unsaved drafts are held in this browser's IndexedDB; clearing browser data removes those local copies. Automatic checkpoints are created at most once every fifteen minutes per chapter, named milestones can be created from the editor, and restoring a version first saves the current text as a recovery point.

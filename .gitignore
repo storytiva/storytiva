@@ -24,3 +24,7 @@ Thumbs.db
 .vscode/
 *.log
 
+
+# Playwright
+playwright-report/
+test-results/
