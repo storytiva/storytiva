@@ -50,6 +50,10 @@ npm run dev
 
 Open `http://localhost:3000`. Sign in with a magic link, create a book, start writing, capture unsorted ideas from the editor, and insert them into the open chapter when ready. Supabase Auth email delivery limits may apply until custom SMTP is configured.
 
+## Book journey
+
+Each book page shows the same five steps in order: **Nicho**, **Esquema**, **Escritura**, **Formato** and **Portada**. The current step is highlighted and a step reports only what the saved book proves, such as the number of niche findings or active chapters. Format and cover keep no saved state yet, so they never claim progress. Steps are suggestions: the author can open any step at any time and come back. Draft import lives inside **Escritura**, and Book Trailers stays outside the journey as an extra.
+
 ## Outline Generator
 
 Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open. See [the decision on the eight-chapter limit](docs/adr/0003-outline-chapter-limit.md).
