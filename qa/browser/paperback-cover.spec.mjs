@@ -1,7 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
+import { createRequire } from "node:module";
 import { appUrl, book, fakeUrl, sessionCookie } from "./fixtures.mjs";
+
+// Playwright's ESM loader trips over pdf-lib's circular CommonJS modules on
+// Node 22.17 ("Unexpected module status 3"), so load it with plain require.
+const { PDFDocument } = createRequire(import.meta.url)("pdf-lib");
 
 test.beforeEach(async ({ context, page, request }) => {
   expect((await request.post(fakeUrl + "/__reset")).ok()).toBe(true);
