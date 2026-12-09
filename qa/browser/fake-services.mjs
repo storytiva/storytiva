@@ -15,6 +15,9 @@ const cards = [approvedNote, unapprovedNote].map((body, index) => ({
 let chapter = structuredClone(initialChapter);
 let providerRequests = [];
 let manuscriptWrites = [];
+let aiActions = 0;
+let aiPaused = false;
+let license = null;
 
 async function jsonBody(req) {
   const chunks = [];
@@ -31,17 +34,44 @@ createServer(async (req, res) => {
   };
 
   try {
-    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites });
+    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, license });
+    if (pathname === "/__ai" && req.method === "POST") {
+      ({ aiActions = aiActions, aiPaused = aiPaused } = await jsonBody(req));
+      return send({ ok: true });
+    }
     if (pathname === "/__reset" && req.method === "POST") {
       chapter = structuredClone(initialChapter);
       providerRequests = [];
       manuscriptWrites = [];
+      aiActions = 0;
+      aiPaused = false;
+      license = null;
       return send({ ok: true });
     }
-    if (pathname === "/v1/responses" && req.method === "POST") {
-      if (req.headers.authorization !== "Bearer story-test-fake-key") return send({ error: "Unexpected test credential" }, 400);
-      providerRequests.push(await jsonBody(req));
-      return send({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: proposal }] }] });
+    // Storytiva Cloud stand-in: only the server's shared secret may call it.
+    if (pathname.startsWith("/v1/")) {
+      if (req.headers.authorization !== "Bearer story-test-fake-secret") return send({ error: "UNAUTHORIZED" }, 401);
+      const limit = license === "pro" ? 500 : 20;
+      if (pathname === "/v1/quota" && req.method === "GET") {
+        if (searchParams.get("user") !== user.id) return send({ error: "BAD_USER" }, 400);
+        return send({ plan: license ?? "free", limit, remaining: Math.max(0, limit - aiActions), enabled: true });
+      }
+      if (pathname === "/v1/ai" && req.method === "POST") {
+        const body = await jsonBody(req);
+        if (body.user !== user.id) return send({ error: "BAD_USER" }, 400);
+        if (aiPaused) return send({ ok: false, error: "PAUSED" });
+        if (aiActions >= limit) return send({ ok: false, error: "QUOTA" });
+        providerRequests.push(body);
+        aiActions += 1;
+        return send({ ok: true, text: proposal, plan: license ?? "free" });
+      }
+      if (pathname === "/v1/license" && req.method === "POST") {
+        const body = await jsonBody(req);
+        if (body.key !== "STORY-PRO-KEY-0001") return send({ ok: false, error: "LICENSE_INVALID" });
+        license = "pro";
+        return send({ ok: true, kind: "pro" });
+      }
+      if (pathname === "/v1/license" && req.method === "DELETE") { license = null; return send(null, 204); }
     }
     if (pathname === "/auth/v1/user" && req.method === "GET") return send(user);
 

@@ -52,7 +52,7 @@ test("only the selected passage and checked note reach the simulated provider", 
   await expect(review.getByText(proposal, { exact: true })).toBeVisible();
   const { providerRequests, manuscriptWrites } = await state(request);
   expect(providerRequests).toHaveLength(1);
-  expect(providerRequests[0]).toMatchObject({ store: false });
+  expect(Object.keys(providerRequests[0]).sort()).toEqual(["input", "json", "maxTokens", "system", "user"]);
   expect(JSON.parse(providerRequests[0].input)).toEqual({ passage, notes: [approvedNote] });
   expect(JSON.stringify(providerRequests[0])).not.toContain(unapprovedNote);
   expect(JSON.stringify(providerRequests[0])).not.toContain(otherParagraph);
@@ -91,4 +91,29 @@ test("explicit insertion appends the suggestion once and saves it", async ({ pag
   await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
   await page.reload();
   await expect(editor.locator("p")).toHaveText(expected);
+});
+
+test("each summary uses one monthly action, shown before it runs", async ({ page, request }) => {
+  const { review } = await openReview(page);
+  await expect(review.getByText(/Usa 1 de tus 20 acciones gratis de este mes \(te quedan 20\)/)).toBeVisible();
+  await review.getByRole("button", { name: "Generar resumen" }).click();
+  await expect(review.getByText(proposal, { exact: true })).toBeVisible();
+  expect((await state(request)).aiActions).toBe(1);
+});
+
+test("no request leaves once the monthly actions run out", async ({ page, request }) => {
+  expect((await request.post(fakeUrl + "/__ai", { data: { aiActions: 20 } })).ok()).toBe(true);
+  await page.reload();
+  const { review } = await openReview(page);
+  await expect(review.getByText(/Ya usaste tus 20 acciones gratis de este mes/)).toBeVisible();
+  await expect(review.getByRole("button", { name: "Generar resumen" })).toBeDisabled();
+  expect((await state(request)).providerRequests).toEqual([]);
+});
+
+test("a paused service explains itself and leaves the manuscript alone", async ({ page, request }) => {
+  expect((await request.post(fakeUrl + "/__ai", { data: { aiPaused: true } })).ok()).toBe(true);
+  const { editor, review } = await openReview(page);
+  await review.getByRole("button", { name: "Generar resumen" }).click();
+  await expect(review.getByText(/La IA está en pausa hasta el próximo mes/)).toBeVisible();
+  await expect(editor.locator("p")).toHaveText([passage, otherParagraph]);
 });

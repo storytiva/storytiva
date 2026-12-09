@@ -58,7 +58,16 @@ Each book page shows the same five steps in order: **Nicho**, **Esquema**, **Esc
 
 Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open. See [the decision on the eight-chapter limit](docs/adr/0003-outline-chapter-limit.md).
 
-Templates work locally without an API key. To enable the optional OpenAI button for an internal account, set `OPENAI_API_KEY`, `STORYTIVA_OUTLINE_MODEL` (a Responses API model with Structured Outputs), and `STORYTIVA_OUTLINE_USER_ID` (the user's Supabase Auth UUID) on the server. The AI option sends only the entered brief, the requested chapter count, and the book's language to OpenAI. Apply the outline migration before using the append action.
+Templates work locally without an API key. The **Generar con IA** button uses the configured AI provider (see below) and sends only the entered brief, the requested chapter count and the book's language. Apply the outline migration before using the append action.
+
+## AI connection points
+
+AI is optional. Outline proposals and selection summaries say before they run what they send and where. This repository does not run paid services itself; it connects to one of two providers, configured on the server:
+
+- **Storytiva Cloud** (`STORYTIVA_CLOUD_URL`, `STORYTIVA_CLOUD_SECRET`): the hosted service run by Storytiva's maintainers, which applies plans, monthly allowances, spending caps and licenses. The core calls it server to server with the author's user id and the action's instructions and input. Its API is `POST /v1/ai`, `GET /v1/quota`, `POST /v1/license` and `DELETE /v1/license`; the **Plan e IA** page (`/account`) shows the plan and accepts a license key.
+- **Your own OpenAI-compatible provider** (`STORYTIVA_AI_BASE_URL`, `STORYTIVA_AI_API_KEY`, `STORYTIVA_AI_MODEL`): for self-hosting. Requests go to `/chat/completions`; nothing is counted or capped by Storytiva.
+
+`STORYTIVA_AI=test` with `STORYTIVA_AI_TEST_USER_ID` enables AI for one account; `STORYTIVA_AI=on` for everyone.
 
 ## Writing Studio
 
