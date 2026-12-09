@@ -276,3 +276,4 @@ button:hover { filter:brightness(1.08); }
 .trailer-workspace small { color: var(--muted); }
 .trailer-workspace [role="status"]:not(:empty) { margin-top: 12px; }
 .trailer-options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.ai-cost-note { color:var(--muted); font-size:.88rem; line-height:1.5; }

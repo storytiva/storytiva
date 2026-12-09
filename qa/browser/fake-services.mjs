@@ -15,6 +15,8 @@ const cards = [approvedNote, unapprovedNote].map((body, index) => ({
 let chapter = structuredClone(initialChapter);
 let providerRequests = [];
 let manuscriptWrites = [];
+let aiActions = 0;
+let aiSpent = 0;
 
 async function jsonBody(req) {
   const chunks = [];
@@ -31,17 +33,40 @@ createServer(async (req, res) => {
   };
 
   try {
-    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites });
+    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, aiSpent });
+    if (pathname === "/__ai" && req.method === "POST") {
+      ({ aiActions = aiActions, aiSpent = aiSpent } = await jsonBody(req));
+      return send({ ok: true });
+    }
     if (pathname === "/__reset" && req.method === "POST") {
       chapter = structuredClone(initialChapter);
       providerRequests = [];
       manuscriptWrites = [];
+      aiActions = 0;
+      aiSpent = 0;
       return send({ ok: true });
     }
-    if (pathname === "/v1/responses" && req.method === "POST") {
+    if (pathname.startsWith("/ai/run/@cf/openai/") && req.method === "POST") {
       if (req.headers.authorization !== "Bearer story-test-fake-key") return send({ error: "Unexpected test credential" }, 400);
-      providerRequests.push(await jsonBody(req));
-      return send({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: proposal }] }] });
+      providerRequests.push({ model: pathname.slice("/ai/run/".length), ...(await jsonBody(req)) });
+      return send({ success: true, result: {
+        choices: [{ message: { role: "assistant", content: proposal } }],
+        usage: { prompt_tokens: 200, completion_tokens: 40 },
+      } });
+    }
+    // Hosted AI budget: only the server's secret key may call these functions.
+    if (pathname.startsWith("/rest/v1/rpc/ai_") && req.method === "POST") {
+      if (req.headers.apikey !== "story-test-fake-secret") return send({ message: "permission denied" }, 401);
+      const args = await jsonBody(req);
+      const fn = pathname.slice("/rest/v1/rpc/".length);
+      if (fn === "ai_spent") return send(aiSpent);
+      if (fn === "ai_reserve") {
+        if (aiActions >= args.p_limit) return send({ code: "P0001", message: "AI_QUOTA" }, 400);
+        aiActions += 1;
+        return send(aiActions);
+      }
+      if (fn === "ai_release") { aiActions = Math.max(0, aiActions - 1); return send(null, 204); }
+      if (fn === "ai_charge") { aiSpent += args.p_usd; return send(aiSpent); }
     }
     if (pathname === "/auth/v1/user" && req.method === "GET") return send(user);
 
@@ -52,6 +77,10 @@ createServer(async (req, res) => {
       }
       if (pathname === "/rest/v1/book_nodes") {
         return send(searchParams.get("archived_at") === "not.is.null" ? [] : single ? chapter : [chapter]);
+      }
+      if (pathname === "/rest/v1/ai_usage") {
+        const row = aiActions ? { actions: aiActions } : null;
+        return send(single ? row : row ? [row] : []);
       }
       if (["book_positions", "book_node_positions", "book_ideas"].some((table) => pathname === "/rest/v1/" + table)) return send([]);
       if (pathname === "/rest/v1/book_memory") return send(cards);

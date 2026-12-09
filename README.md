@@ -54,7 +54,15 @@ Open `http://localhost:3000`. Sign in with a magic link, create a book, start wr
 
 Open **Esquema** from a book. Enter a topic, intended reader and objective to generate two variants in the book's language. Review them, edit titles and writing guides, reorder chapters, and select which chapters to add. Approval appends new chapters with editable writing guides. The proposals are held while the page stays open. See [the decision on the eight-chapter limit](docs/adr/0003-outline-chapter-limit.md).
 
-Templates work locally without an API key. To enable the optional OpenAI button for an internal account, set `OPENAI_API_KEY`, `STORYTIVA_OUTLINE_MODEL` (a Responses API model with Structured Outputs), and `STORYTIVA_OUTLINE_USER_ID` (the user's Supabase Auth UUID) on the server. The AI option sends only the entered brief, the requested chapter count, and the book's language to OpenAI. Apply the outline migration before using the append action.
+Templates work locally without an API key. The **Generar con IA** button uses hosted AI (see below) and sends only the entered brief, the requested chapter count and the book's language. Apply the outline migration before using the append action.
+
+## Hosted AI and spending caps
+
+AI actions (outline proposals and selection summaries) run on Cloudflare Workers AI, which does not store prompts or train on them. Each action says before it runs what it sends and how many of the author's monthly actions remain. The default allowance is 20 actions per author per month.
+
+A monthly spending cap protects the account, because Workers AI has no hard cap of its own. The router uses `gpt-oss-120b` until 80 % of `STORYTIVA_AI_BUDGET_USD`, then `gpt-oss-20b`, and pauses AI until the next month at the cap. If the counter cannot be read, no model is called. Supabase keeps only the monthly total per pool (`ai_spend`) and each author's action count (`ai_usage`); never the request.
+
+To enable it, apply the AI budget migration and set the variables in `.env.example`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` (Workers AI permission), `SUPABASE_SECRET_KEY` (the budget functions are granted only to `service_role`) and `STORYTIVA_AI=test` with `STORYTIVA_AI_TEST_USER_ID` to try it with one account, or `STORYTIVA_AI=on` to open it.
 
 ## Writing Studio
 

@@ -177,4 +177,68 @@ begin
 end;
 $$;
 
+-- Hosted AI budget: authors cannot reserve or charge; only the server role can.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+do $$
+begin
+  begin
+    perform public.ai_reserve('00000000-0000-4000-8000-000000000001', 20);
+    raise exception 'Author reserved an AI action';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ai_charge('free', 0.5);
+    raise exception 'Author charged the AI budget';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+set local role service_role;
+do $$
+declare
+  author constant uuid := '00000000-0000-4000-8000-000000000001';
+begin
+  assert public.ai_spent('free') = 0, 'No spending yet';
+  assert public.ai_reserve(author, 2) = 1, 'First action';
+  assert public.ai_reserve(author, 2) = 2, 'Second action';
+  begin
+    perform public.ai_reserve(author, 2);
+    raise exception 'Reserved past the monthly limit';
+  exception when raise_exception then
+    if sqlerrm <> 'AI_QUOTA' then raise; end if;
+  end;
+  perform public.ai_release(author);
+  assert public.ai_reserve(author, 2) = 2, 'A released action can be used again';
+  assert public.ai_charge('free', 0.25) = 0.25, 'Charge the free pool';
+  assert public.ai_charge('free', 0.5) = 0.75, 'Charges add up';
+  assert public.ai_spent('paid') = 0, 'Pools are separate';
+  begin
+    perform public.ai_charge('free', -1);
+    raise exception 'Negative charge accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid charge' then raise; end if;
+  end;
+end;
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $$
+begin
+  assert not exists(select 1 from public.ai_usage), 'Other author cannot see AI usage';
+  begin
+    perform 1 from public.ai_spend;
+    raise exception 'Author read total spending';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+do $$
+begin
+  assert (select actions = 2 from public.ai_usage), 'Author reads their own AI usage';
+end;
+$$;
+
 rollback;

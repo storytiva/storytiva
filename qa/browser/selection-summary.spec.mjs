@@ -52,8 +52,9 @@ test("only the selected passage and checked note reach the simulated provider", 
   await expect(review.getByText(proposal, { exact: true })).toBeVisible();
   const { providerRequests, manuscriptWrites } = await state(request);
   expect(providerRequests).toHaveLength(1);
-  expect(providerRequests[0]).toMatchObject({ store: false });
-  expect(JSON.parse(providerRequests[0].input)).toEqual({ passage, notes: [approvedNote] });
+  expect(providerRequests[0].model).toBe("@cf/openai/gpt-oss-120b");
+  expect(providerRequests[0].messages).toHaveLength(2);
+  expect(JSON.parse(providerRequests[0].messages[1].content)).toEqual({ passage, notes: [approvedNote] });
   expect(JSON.stringify(providerRequests[0])).not.toContain(unapprovedNote);
   expect(JSON.stringify(providerRequests[0])).not.toContain(otherParagraph);
   expect(manuscriptWrites).toEqual([]);
@@ -70,7 +71,7 @@ test("discarding a proposal leaves the manuscript unchanged", async ({ page, req
 
   const { providerRequests, manuscriptWrites } = await state(request);
   expect(providerRequests).toHaveLength(1);
-  expect(JSON.parse(providerRequests[0].input)).toEqual({ passage, notes: [] });
+  expect(JSON.parse(providerRequests[0].messages[1].content)).toEqual({ passage, notes: [] });
   expect(manuscriptWrites).toEqual([]);
   await page.reload();
   await expect(editor.locator("p")).toHaveText([passage, otherParagraph]);
@@ -91,4 +92,39 @@ test("explicit insertion appends the suggestion once and saves it", async ({ pag
   await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
   await page.reload();
   await expect(editor.locator("p")).toHaveText(expected);
+});
+
+test("each summary uses one monthly action and records its cost", async ({ page, request }) => {
+  const { review } = await openReview(page);
+  await expect(review.getByText(/Usa 1 de tus 20 acciones de IA de este mes \(te quedan 20\)/)).toBeVisible();
+  await review.getByRole("button", { name: "Generar resumen" }).click();
+  await expect(review.getByText(proposal, { exact: true })).toBeVisible();
+  const { aiActions, aiSpent } = await state(request);
+  expect(aiActions).toBe(1);
+  // 200 input and 40 output tokens at gpt-oss-120b prices.
+  expect(aiSpent).toBeCloseTo((200 * 0.35 + 40 * 0.75) / 1e6, 12);
+});
+
+test("no model is called once the monthly actions run out", async ({ page, request }) => {
+  expect((await request.post(fakeUrl + "/__ai", { data: { aiActions: 20 } })).ok()).toBe(true);
+  await page.reload();
+  const { review } = await openReview(page);
+  await expect(review.getByText(/Ya usaste tus 20 acciones de IA de este mes/)).toBeVisible();
+  await expect(review.getByRole("button", { name: "Generar resumen" })).toBeDisabled();
+  expect((await state(request)).providerRequests).toEqual([]);
+});
+
+test("the cheaper model takes over near the cap and AI pauses at it", async ({ page, request }) => {
+  expect((await request.post(fakeUrl + "/__ai", { data: { aiSpent: 8.5 } })).ok()).toBe(true);
+  let { review } = await openReview(page);
+  await review.getByRole("button", { name: "Generar resumen" }).click();
+  await expect(review.getByText(proposal, { exact: true })).toBeVisible();
+  expect((await state(request)).providerRequests[0].model).toBe("@cf/openai/gpt-oss-20b");
+
+  expect((await request.post(fakeUrl + "/__ai", { data: { aiSpent: 10 } })).ok()).toBe(true);
+  await page.reload();
+  ({ review } = await openReview(page));
+  await review.getByRole("button", { name: "Generar resumen" }).click();
+  await expect(review.getByText(/La IA está en pausa hasta el próximo mes/)).toBeVisible();
+  expect((await state(request)).providerRequests).toHaveLength(1);
 });

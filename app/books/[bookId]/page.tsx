@@ -1,4 +1,4 @@
-import { summaryEnabled } from "@/lib/summary-config";
+import { aiQuota } from "@/lib/ai-provider";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +61,7 @@ export default async function BookPage({
       ? <BookEditor
           key={node.id}
           bookId={book.id}
-          summaryAvailable={summaryEnabled(user.id)}
+          aiQuota={await aiQuota(user.id)}
           cards={cards ?? []}
           memoryUnavailable={Boolean(memoryError)}
           initialMemory={query.memory}

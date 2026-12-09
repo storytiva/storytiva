@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { generateOutline, outlineAiEnabled } from "@/lib/outline-provider";
+import { generateOutline } from "@/lib/outline-provider";
 import { templateVariants, validText } from "@/lib/outline";
 
 export async function proposeOutline(bookId: string, form: FormData) {
@@ -27,12 +27,8 @@ export async function proposeOutline(bookId: string, form: FormData) {
     language: book.language === "es" ? "es" as const : "en" as const,
   };
   if (form.get("mode") === "ai") {
-    if (!outlineAiEnabled(user.id)) return { error: "La generación por IA no está habilitada para esta cuenta." };
-    try {
-      return { variants: await generateOutline(brief), source: "IA" };
-    } catch {
-      return { error: "La IA no pudo generar un esquema. Reintenta o usa las plantillas." };
-    }
+    const result = await generateOutline(user.id, brief);
+    return "error" in result ? result : { variants: result.variants, source: "IA" };
   }
   return { variants: templateVariants(brief), source: "Plantillas" };
 }
