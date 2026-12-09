@@ -45,6 +45,14 @@ createServer(async (req, res) => {
     }
     if (pathname === "/auth/v1/user" && req.method === "GET") return send(user);
 
+    if (req.method === "HEAD") {
+      // Journey counts: chapters come from the fixture, the book has no niche findings yet.
+      const total = { "/rest/v1/book_nodes": 1, "/rest/v1/book_niche_evidence": 0 }[pathname];
+      if (total !== undefined) {
+        res.writeHead(200, { "Content-Range": total ? `0-${total - 1}/${total}` : `*/0`, "Cache-Control": "no-store" });
+        return res.end();
+      }
+    }
     if (req.method === "GET") {
       const single = req.headers.accept?.includes("vnd.pgrst.object");
       if (pathname === "/rest/v1/books" && searchParams.get("id") === "eq." + book.id) {

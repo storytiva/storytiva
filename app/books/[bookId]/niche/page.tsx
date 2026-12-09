@@ -1,8 +1,8 @@
 import { amazonPilotEnabled } from "@/lib/keepa-provider";
 import { AmazonManualCapture } from "@/components/amazon-manual-capture";
 import type { ManualObservation } from "@/lib/amazon-manual";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { BookJourney } from "@/components/book-journey";
 import { createClient } from "@/lib/supabase/server";
 import { NicheWorkspace } from "@/components/niche-workspace";
 import type { Evidence } from "@/lib/niche-evidence";
@@ -25,19 +25,21 @@ export default async function NichePage({ params }: { params: Promise<{ bookId: 
       .eq("book_id", bookId).order("observed_on", { ascending: false }).order("asin").order("category_key").limit(300),
   ]);
 
-  return <main className="content-column outline-page">
-    <Link href={`/books/${book.id}`}>← Volver al libro</Link>
-    <p className="eyebrow">{book.title}</p>
-    <h1>Niche Hunter</h1>
-    {error && <p className="ideas-error" role="alert">No se pudieron cargar los hallazgos guardados.</p>}
-    <AmazonManualCapture observations={(observations ?? []) as ManualObservation[]}
-      historyUnavailable={Boolean(historyError)} saveAction={saveManualAmazon.bind(null, book.id)} />
-    <NicheWorkspace evidence={(data ?? []) as Evidence[]}
-      catalogEnabled={Boolean(process.env.STORYTIVA_OPEN_LIBRARY_CONTACT?.trim())}
-      amazonEnabled={amazonPilotEnabled(user.id)}
-      amazonAction={searchAmazon.bind(null, book.id)}
-      saveAction={saveEvidence.bind(null, book.id)}
-      searchAction={searchComparables.bind(null, book.id)}
-    />
-  </main>;
+  return <>
+    <BookJourney bookId={book.id} bookTitle={book.title} current="niche" />
+    <main className="content-column outline-page">
+      <p className="eyebrow">{book.title}</p>
+      <h1>Nicho y mercado</h1>
+      {error && <p className="ideas-error" role="alert">No se pudieron cargar los hallazgos guardados.</p>}
+      <AmazonManualCapture observations={(observations ?? []) as ManualObservation[]}
+        historyUnavailable={Boolean(historyError)} saveAction={saveManualAmazon.bind(null, book.id)} />
+      <NicheWorkspace evidence={(data ?? []) as Evidence[]}
+        catalogEnabled={Boolean(process.env.STORYTIVA_OPEN_LIBRARY_CONTACT?.trim())}
+        amazonEnabled={amazonPilotEnabled(user.id)}
+        amazonAction={searchAmazon.bind(null, book.id)}
+        saveAction={saveEvidence.bind(null, book.id)}
+        searchAction={searchComparables.bind(null, book.id)}
+      />
+    </main>
+  </>;
 }

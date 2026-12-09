@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BookEditor } from "@/components/book-editor";
+import { BookJourney } from "@/components/book-journey";
 import { saveNextStep } from "./resume-actions";
 import { signOut } from "../../logout/actions";
 
@@ -48,15 +49,12 @@ export default async function BookPage({
     <header className="topbar">
       <div><Link className="wordmark" href="/books">Storytiva</Link><span className="breadcrumb"> / {book.title}</span></div>
       <div className="button-row">
-        <Link className="secondary-button outline-link" href={`/books/${book.id}/outline`}>Esquema</Link>
-        <Link className="secondary-button outline-link" href={`/books/${book.id}/writing-studio`}>Writing Studio</Link>
-        <Link className="secondary-button outline-link" href={`/books/${book.id}/niche`}>Niche Hunter</Link>
-        <Link className="secondary-button outline-link" href={`/books/${book.id}/formatter`}>Book Formatter</Link>
-        <Link className="secondary-button outline-link" href={`/books/${book.id}/cover`}>Portada</Link>
+        <Link className="secondary-button outline-link" href={`/books/${book.id}/writing-studio`}>Importar borrador</Link>
         <Link className="secondary-button outline-link" href={`/books/${book.id}/trailer`}>Book Trailers</Link>
         <form action={signOut}><button className="secondary-button">Cerrar sesión</button></form>
       </div>
     </header>
+    <BookJourney bookId={book.id} bookTitle={book.title} current="writing" />
     {node
       ? <BookEditor
           key={node.id}
