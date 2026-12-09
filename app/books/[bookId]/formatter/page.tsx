@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { fonts, formatOptions, formatQuery, renderManuscript, trimSizes } from "@/lib/book-formatter";
 import { loadFormatBook } from "@/lib/load-format-book";
+import { BookJourney } from "@/components/book-journey";
 import { KdpPdfCheck } from "@/components/kdp-pdf-check";
 import { PrintBookButton } from "@/components/print-book-button";
 
@@ -16,7 +17,7 @@ export default async function BookFormatterPage({ params, searchParams }: {
     if (result.error === "not_found") notFound();
     return <main className="content-column">
       <Link href={`/books/${bookId}`}>← Volver al libro</Link>
-      <h1>Book Formatter</h1>
+      <h1>Formato e impresión</h1>
       <p role="alert">{result.error === "too_large"
         ? "El libro supera el límite de capítulos que se pueden maquetar en una sola salida. No se generó una copia parcial."
         : "No se pudo cargar el manuscrito. Inténtalo de nuevo."}</p>
@@ -39,12 +40,13 @@ export default async function BookFormatterPage({ params, searchParams }: {
     @media screen and (max-width:700px) { .formatter-sheet { padding:clamp(18px,6vw,${options.margin}in); min-height:0; } }
   `;
 
-  return <main className={kdpMode ? "formatter-workspace formatter-kdp" : "formatter-workspace"}>
+  return <>
+  <BookJourney bookId={book.id} bookTitle={book.title} current="format" />
+  <main className={kdpMode ? "formatter-workspace formatter-kdp" : "formatter-workspace"}>
     <style>{printCss}</style>
     <div className="formatter-controls">
-      <Link href={`/books/${book.id}`}>← Volver al libro</Link>
       <p className="eyebrow">{book.title}</p>
-      <h1>Book Formatter</h1>
+      <h1>Formato e impresión</h1>
       <form method="get" className="outline-card">
         <h2>Ajustar la vista previa</h2>
         <fieldset className="formatter-options">
@@ -103,5 +105,6 @@ export default async function BookFormatterPage({ params, searchParams }: {
         <div dangerouslySetInnerHTML={{ __html: chapter.body }} />
       </section>)}
     </div>}
-  </main>;
+  </main>
+  </>;
 }
