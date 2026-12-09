@@ -116,4 +116,8 @@ The Supabase migration enables row-level security and scopes book records, chapt
 
 ## License
 
-Storytiva is intended to be open source under the MIT License. See [LICENSE](LICENSE).
+Storytiva's core (this repository: the editor, formatting and KDP export) is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its source code to the people who use it.
+
+Versions up to commit `fc71021` (9 December 2026) were published under the MIT License and remain available under it.
+
+Paid hosted services (hosted AI with spending caps, licenses, batch generation and niche data) are not part of this repository. The core talks to them through documented connection points, and self-hosters can use their own providers instead.
