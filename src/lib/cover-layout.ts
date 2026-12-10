@@ -65,10 +65,10 @@ export function wrapCoverText(text: string, width: number, measure: (text: strin
   return lines;
 }
 
-function drawText(ctx: CanvasRenderingContext2D, content: string, x: number, y: number,
-  width: number, height: number, initial: number, family: string, bold = false) {
+export function drawText(ctx: CanvasRenderingContext2D, content: string, x: number, y: number,
+  width: number, height: number, initial: number, family: string, bold = false, min = 18) {
   if (!content.trim()) return true;
-  for (let size = initial; size >= 18; size -= 2) {
+  for (let size = initial; size >= min; size -= 2) {
     ctx.font = (bold ? "bold " : "") + size + "px " + family;
     const lines = wrapCoverText(content, width, (line) => ctx.measureText(line).width);
     const spacing = size * 1.2;

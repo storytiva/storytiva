@@ -28,7 +28,7 @@ AI assistance is optional and should present suggestions separately so the autho
 | Writing Studio | P1 | Import a DOCX or Markdown draft and convert it into an editable book structure while preserving the source. |
 | Niche Hunter | P2 | Available: record and compare sourced findings by topic and market. |
 | Book Formatter | P2 | Available: preview the active manuscript, configure typography and front matter, and export EPUB or print to PDF. |
-| Cover Generator | P3 | Available: customize and export front covers from genre templates or author-provided artwork. |
+| Cover Generator | P3 | Available: customize and export Kindle front covers and full KDP paperback covers from genre templates or author-provided artwork. |
 | Book Trailers | P3 | Prepare an author-approved storyboard and short promotional video. |
 
 Roadmap inclusion is not a promise of immediate availability or guaranteed market, sales, or ranking data.
@@ -95,7 +95,9 @@ For a paperback interior, select **Interior KDP · tapa blanda sin sangrado** an
 
 ## Cover Generator
 
-Open **Portada** from a book. Choose a style, compare three variants, and edit the title, subtitle and author. An optional PNG, JPEG or WebP illustration is processed locally. Confirm publication rights before downloading a design that uses an uploaded illustration. The Kindle eBook option exports a 1600 × 2560 JPEG. The digital option exports a 1800 × 2700 PNG. This release covers the front image and keeps editable settings in the open page. Full print covers with a spine and back panel are a separate step.
+Open **Portada** from a book. Choose a style, compare three variants, and edit the title, subtitle and author. An optional PNG, JPEG or WebP illustration is processed locally. Confirm publication rights before downloading a design that uses an uploaded illustration. The Kindle eBook option exports a 1600 × 2560 JPEG. The digital option exports a 1800 × 2700 PNG. Settings are kept while the page stays open.
+
+The **Tapa blanda KDP** option builds the full paperback cover (back, spine and front) as a one-page PDF at 300 ppi. Enter the trim size, paper and the page count of the final interior PDF. The spine is the page count times KDP's paper thickness (0.002252 in for white paper and standard color, 0.0025 in for cream, 0.002347 in for premium color), and the sheet adds 0.125 in of bleed on every outside edge. Spine text is drawn only from 80 pages, as KDP requires. The back cover text stays above the 2 × 1.2 in area where KDP prints the barcode. The preview can show the trim, spine folds, safe area and barcode area; guides never go into the PDF. Page counts outside KDP's range for the trim and paper are refused. Hardcover covers are a later step.
 
 ## Quality checks
 
@@ -125,4 +127,8 @@ The Supabase migration enables row-level security and scopes book records, chapt
 
 ## License
 
-Storytiva is intended to be open source under the MIT License. See [LICENSE](LICENSE).
+Storytiva's core (this repository: the editor, formatting and KDP export) is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its source code to the people who use it.
+
+Versions up to commit `fc71021` (9 December 2026) were published under the MIT License and remain available under it.
+
+Paid hosted services (hosted AI with spending caps, licenses, batch generation and niche data) are not part of this repository. The core talks to them through documented connection points, and self-hosters can use their own providers instead.

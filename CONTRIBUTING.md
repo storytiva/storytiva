@@ -16,6 +16,10 @@ Thanks for your interest in Storytiva. The project is at the documentation and p
 - Include screenshots or examples for user-facing changes when helpful.
 - Update documentation when product behavior or decisions change.
 
+## License of contributions
+
+By opening a pull request, you agree that your contribution is licensed under the [GNU Affero General Public License v3.0](LICENSE), the same license as the rest of the repository.
+
 ## Privacy and security
 
 Never commit manuscripts, private author material, credentials, API keys, or other secrets. Use synthetic examples in issues and pull requests. Report suspected security vulnerabilities privately to the repository maintainers rather than posting exploit details publicly.
