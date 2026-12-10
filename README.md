@@ -50,6 +50,12 @@ npm run dev
 
 Open `http://localhost:3000`. Sign in with a magic link, create a book, start writing, capture unsorted ideas from the editor, and insert them into the open chapter when ready. Supabase Auth email delivery limits may apply until custom SMTP is configured.
 
+## Brand and home page
+
+Storytiva belongs to the Hilvana family: the same type (Bricolage Grotesque for titles, Atkinson Hyperlegible Next for text), ink `#13233a` and linen ground `#edf0f2`, with its own terracotta accent `#a8481f` (5.8:1 on white) and `#e08a5c` on the navy ground. Manuscripts and previews use Literata. Fonts are served by `next/font` from the site itself, so no page loads anything from Google. The motif is the cover wrap with its spine, bleed line and crop marks, which the icon (`app/icon.svg`) and the home page share.
+
+The home page (`/`) is public; signed-in writers go straight to their books. The public address is `https://storytiva.jorgegrajales.dev`; a self-hosted copy sets `NEXT_PUBLIC_SITE_URL` to its own https address, which also feeds the canonical link and Open Graph tags. When the site moves to that address, add it to the Supabase Auth URL configuration (Site URL and redirect URLs) so magic links land there.
+
 ## Book journey
 
 Each book page shows the same five steps in order: **Nicho**, **Esquema**, **Escritura**, **Formato** and **Portada**. The current step is highlighted and a step reports only what the saved book proves, such as the number of niche findings or active chapters. Format and cover keep no saved state yet, so they never claim progress. Steps are suggestions: the author can open any step at any time and come back. Draft import lives inside **Escritura**, and Book Trailers stays outside the journey as an extra.
