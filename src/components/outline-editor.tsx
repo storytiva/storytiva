@@ -2,16 +2,18 @@
 
 import { useState, useTransition } from "react";
 import type { OutlineChapter, OutlineVariant } from "@/lib/outline";
+import type { AiQuota } from "@/lib/ai/types";
+import { AiCostNote } from "@/components/ai-cost-note";
 
 type Entry = OutlineChapter & { id: string; selected: boolean };
 type Draft = { name: string; chapters: Entry[] };
 type Props = {
-  aiEnabled: boolean;
+  aiQuota: AiQuota | null;
   proposeAction: (form: FormData) => Promise<{ variants?: OutlineVariant[]; source?: string; error?: string }>;
   applyAction: (chapters: Pick<Entry, "id" | "title" | "summary">[]) => Promise<{ error?: string; count?: number }>;
 };
 
-export function OutlineEditor({ aiEnabled, proposeAction, applyAction }: Props) {
+export function OutlineEditor({ aiQuota, proposeAction, applyAction }: Props) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [active, setActive] = useState(0);
   const [source, setSource] = useState("");
@@ -104,9 +106,9 @@ export function OutlineEditor({ aiEnabled, proposeAction, applyAction }: Props) 
         <label>Capítulos<input name="count" type="number" min={3} max={8} defaultValue={5} required /></label>
         <div className="button-row">
           <button name="mode" value="template" type="submit">Generar con plantillas</button>
-          {aiEnabled && <button name="mode" value="ai" type="submit" className="secondary-button">Generar con IA</button>}
+          {aiQuota && <button name="mode" value="ai" type="submit" className="secondary-button" disabled={aiQuota.remaining === 0}>Generar con IA</button>}
         </div>
-        {aiEnabled && <p>La opción de IA envía este formulario a OpenAI.</p>}
+        {aiQuota && <AiCostNote quota={aiQuota} sends="este formulario" />}
       </fieldset>
     </form>
     <div className="outline-feedback" aria-live="polite">

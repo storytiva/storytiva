@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { BookJourney } from "@/components/book-journey";
 import { createClient } from "@/lib/supabase/server";
-import { outlineAiEnabled } from "@/lib/outline-provider";
+import { aiQuota } from "@/lib/ai";
 import { OutlineEditor } from "@/components/outline-editor";
 import { applyOutline, proposeOutline } from "./actions";
 
@@ -20,7 +20,7 @@ export default async function OutlinePage({ params }: { params: Promise<{ bookId
       <p className="eyebrow">{book.title}</p>
       <h1>Esquema del libro</h1>
       <OutlineEditor
-        aiEnabled={outlineAiEnabled(user.id)}
+        aiQuota={await aiQuota(user.id)}
         proposeAction={proposeOutline.bind(null, book.id)}
         applyAction={applyOutline.bind(null, book.id)}
       />
