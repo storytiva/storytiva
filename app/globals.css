@@ -296,3 +296,6 @@ button:hover { filter:brightness(1.08); }
 .journey-next { padding:1px 6px; border-radius:999px; background:#fbf1dc; color:#7a5413; font-size:.68rem; font-style:normal; font-weight:700; }
 @media(max-width:760px) { .book-journey { flex-direction:column; align-items:stretch; gap:8px; padding:10px 12px; } .book-journey li { min-width:118px; } }
 @media print { .book-journey { display:none; } }
+.site-footer { padding:24px clamp(18px,5vw,72px) 32px; color:var(--muted); font-size:.8rem; text-align:center; }
+.site-footer a { text-decoration:underline; }
+@media print { .site-footer { display:none; } }

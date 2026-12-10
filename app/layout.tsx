@@ -14,7 +14,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* AGPL-3.0 section 13: people who use Storytiva over the network can get its source. */}
+        <footer className="site-footer">
+          <a href="https://github.com/storytiva/storytiva">Código fuente</a> · AGPL-3.0
+        </footer>
+      </body>
     </html>
   );
 }
