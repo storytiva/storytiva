@@ -177,4 +177,21 @@ begin
 end;
 $$;
 
+-- The keep-alive heartbeat runs for the anonymous role and reads no table.
+set local role anon;
+select public.keepalive() is not null as keepalive_ok \gset
+\if :keepalive_ok
+\else
+  \echo 'keepalive() did not answer for anon'
+  select 1/0;
+\endif
+do $$
+begin
+  perform 1 from public.books limit 1;
+  raise exception 'anon can read books';
+exception when insufficient_privilege then null;
+end;
+$$;
+reset role;
+
 rollback;

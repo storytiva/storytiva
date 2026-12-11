@@ -123,6 +123,8 @@ The suite starts Storytiva on port 3147 and fake services on port 3148 (loopback
 
 The Supabase migration enables row-level security and scopes book records, chapters, ideas, positions, and versions to their owner. The Supabase service-role key is not used by the application. Local unsaved drafts are held in this browser's IndexedDB; clearing browser data removes those local copies. Automatic checkpoints are created at most once every fifteen minutes per chapter, named milestones can be created from the editor, and restoring a version first saves the current text as a recovery point.
 
+The `202612110001_keepalive.sql` migration adds `public.keepalive()`, a read-only function that returns the database time and touches no table. A daily job can call `POST /rest/v1/rpc/keepalive` with the publishable key so a free Supabase project is not paused for inactivity; the anonymous role still cannot read any table.
+
 ## Product principles
 
 - **The author owns the work.** Generated text is a proposal; it never replaces accepted writing without explicit approval.
