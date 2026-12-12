@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test qa/*.test.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "e2e:validations": "playwright test -c e2e-validations/playwright.config.mjs"
   },
   "dependencies": {
     "@hilvana/core": "0.18.2",

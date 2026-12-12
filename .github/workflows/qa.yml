@@ -34,6 +34,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
+      - name: Independent browser validations
+        if: ${{ !cancelled() }}
+        run: npm run e2e:validations
+      - name: Upload independent validation evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: storytiva-independent-validations
+          path: playwright-report/storytiva-independent/
+          if-no-files-found: warn
+          retention-days: 7
 
   database:
     name: Migrations and data integrity

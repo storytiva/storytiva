@@ -117,6 +117,8 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
+For a separate risk-based browser review, run `npm run e2e:validations`. See the [independent inspector guide](e2e-validations/INSPECTORES.md) and [coverage matrix](e2e-validations/COBERTURA.md).
+
 The suite starts Storytiva on port 3147 and fake services on port 3148 (loopback only). It uses a fictional manuscript, a simulated Supabase session and a local stand-in for OpenAI. It needs no secrets or real accounts. It checks consent and the exact server-side provider payload, discarding without changes, and insertion with autosave after the author confirms. It does not test Supabase Auth/RLS or OpenAI itself.
 
 ## Security and data

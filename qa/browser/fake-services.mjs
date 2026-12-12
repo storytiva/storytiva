@@ -96,6 +96,15 @@ createServer(async (req, res) => {
     }
     if (req.method === "POST") {
       if (pathname === "/rest/v1/book_node_positions" || pathname === "/rest/v1/book_positions") return send(null, 201);
+      if (pathname === "/rest/v1/rpc/recover_book_node") {
+        const write = await jsonBody(req);
+        if (write.target_node_id !== chapterId || write.expected_revision !== chapter.revision) {
+          return send({ message: "REVISION_CONFLICT" }, 409);
+        }
+        manuscriptWrites.push(write.recovered_content);
+        chapter = { ...chapter, content: write.recovered_content, revision: chapter.revision + 1 };
+        return send(chapter.revision);
+      }
       if (pathname === "/rest/v1/rpc/save_book_node") {
         const write = await jsonBody(req);
         if (write.target_node_id !== chapterId || write.expected_revision !== chapter.revision) {
