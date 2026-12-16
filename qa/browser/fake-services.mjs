@@ -1,5 +1,6 @@
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { approvedNote, book, chapterId, fakeUrl, otherParagraph, passage, proposal, unapprovedNote, user } from "./fixtures.mjs";
+import { approvedNote, book, chapterId, fakeUrl, magicLinkCode, otherParagraph, passage, proposal, sessionTokens, unapprovedNote, user } from "./fixtures.mjs";
 
 const paragraph = (text) => ({ type: "paragraph", content: [{ type: "text", text }] });
 const initialChapter = {
@@ -18,6 +19,24 @@ let manuscriptWrites = [];
 let aiActions = 0;
 let aiPaused = false;
 let license = null;
+// Flows beyond the editor: sign-in by email link, new books, imports, outlines and niche findings.
+let otpRequests = [];
+let createdBooks = [];
+let imports = [];
+let outlineWrites = [];
+let evidence = [];
+let signOuts = 0;
+
+// The outline AI answers in the JSON shape Storytiva asks for, with the requested chapter count.
+function outlineAnswer(input) {
+  const brief = JSON.parse(input);
+  const variant = (name) => ({ name, chapters: Array.from({ length: brief.count }, (_, index) => ({
+    title: `${name} · capítulo ${index + 1}`, summary: `Guía simulada ${index + 1} sobre ${brief.topic}.`,
+  })) });
+  return JSON.stringify({ variants: [variant("Variante IA uno"), variant("Variante IA dos")] });
+}
+
+const base64url = (value) => createHash("sha256").update(value).digest("base64url");
 
 async function jsonBody(req) {
   const chunks = [];
@@ -34,7 +53,7 @@ createServer(async (req, res) => {
   };
 
   try {
-    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, license });
+    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, license, otpRequests, createdBooks, imports, outlineWrites, evidence, signOuts });
     if (pathname === "/__ai" && req.method === "POST") {
       ({ aiActions = aiActions, aiPaused = aiPaused } = await jsonBody(req));
       return send({ ok: true });
@@ -46,6 +65,12 @@ createServer(async (req, res) => {
       aiActions = 0;
       aiPaused = false;
       license = null;
+      otpRequests = [];
+      createdBooks = [];
+      imports = [];
+      outlineWrites = [];
+      evidence = [];
+      signOuts = 0;
       return send({ ok: true });
     }
     // Storytiva Cloud stand-in: only the server's shared secret may call it.
@@ -63,7 +88,7 @@ createServer(async (req, res) => {
         if (aiActions >= limit) return send({ ok: false, error: "QUOTA" });
         providerRequests.push(body);
         aiActions += 1;
-        return send({ ok: true, text: proposal, plan: license ?? "free" });
+        return send({ ok: true, text: body.json ? outlineAnswer(body.input) : proposal, plan: license ?? "free" });
       }
       if (pathname === "/v1/license" && req.method === "POST") {
         const body = await jsonBody(req);
@@ -74,10 +99,30 @@ createServer(async (req, res) => {
       if (pathname === "/v1/license" && req.method === "DELETE") { license = null; return send(null, 204); }
     }
     if (pathname === "/auth/v1/user" && req.method === "GET") return send(user);
+    // Email link sign-in (PKCE): record the request, then trade the link's code for a session
+    // only when the browser presents the verifier whose challenge came with that request.
+    if (pathname === "/auth/v1/otp" && req.method === "POST") {
+      const body = await jsonBody(req);
+      otpRequests.push({ email: body.email, redirectTo: searchParams.get("redirect_to"), challenge: body.code_challenge, method: body.code_challenge_method });
+      return send({});
+    }
+    if (pathname === "/auth/v1/logout" && req.method === "POST") {
+      signOuts += 1;
+      return send(null, 204);
+    }
+    if (pathname === "/auth/v1/token" && req.method === "POST" && searchParams.get("grant_type") === "pkce") {
+      const body = await jsonBody(req);
+      const request = otpRequests.at(-1);
+      if (body.auth_code !== magicLinkCode || !request || !body.code_verifier
+        || base64url(body.code_verifier) !== request.challenge) {
+        return send({ code: 400, error_code: "flow_state_not_found", msg: "invalid flow state" }, 400);
+      }
+      return send({ ...sessionTokens(), user });
+    }
 
     if (req.method === "HEAD") {
       // Journey counts: chapters come from the fixture, the book has no niche findings yet.
-      const total = { "/rest/v1/book_nodes": 1, "/rest/v1/book_niche_evidence": 0 }[pathname];
+      const total = { "/rest/v1/book_nodes": 1, "/rest/v1/book_niche_evidence": evidence.length }[pathname];
       if (total !== undefined) {
         res.writeHead(200, { "Content-Range": total ? `0-${total - 1}/${total}` : `*/0`, "Cache-Control": "no-store" });
         return res.end();
@@ -88,6 +133,21 @@ createServer(async (req, res) => {
       if (pathname === "/rest/v1/books" && searchParams.get("id") === "eq." + book.id) {
         return send(single ? book : [book]);
       }
+      if (pathname === "/rest/v1/books" && !searchParams.has("id")) {
+        return send([{ ...book, updated_at: "2026-12-01T12:00:00Z" }]); // The library lists the fixture book.
+      }
+      if (pathname === "/rest/v1/book_imports") {
+        const id = searchParams.get("id")?.replace(/^eq\./, "");
+        if (id) {
+          const found = imports.find((item) => item.import_id === id);
+          const row = found && { name: found.source_name, format: found.source_format, source_base64: found.source_data };
+          if (single) return row ? send(row) : send({ code: "PGRST116", message: "0 rows" }, 406);
+          return send(row ? [row] : []);
+        }
+        return send(imports.map((item) => ({ id: item.import_id, name: item.source_name })).reverse());
+      }
+      if (pathname === "/rest/v1/book_niche_evidence") return send([...evidence].reverse());
+      if (pathname === "/rest/v1/book_amazon_observations") return send([]);
       if (pathname === "/rest/v1/book_nodes") {
         const chapters = searchParams.get("archived_at") === "not.is.null" ? [] : [chapter];
         const headers = req.headers.prefer?.split(",").some((option) => option.trim() === "count=exact")
@@ -100,6 +160,28 @@ createServer(async (req, res) => {
     }
     if (req.method === "POST") {
       if (pathname === "/rest/v1/book_node_positions" || pathname === "/rest/v1/book_positions") return send(null, 201);
+      if (pathname === "/rest/v1/rpc/create_book_with_first_chapter") {
+        createdBooks.push(await jsonBody(req));
+        return send(book.id); // Opens the fixture book: the editor is covered by its own tests.
+      }
+      if (pathname === "/rest/v1/rpc/import_book_draft") {
+        const write = await jsonBody(req);
+        if (write.target_book_id !== book.id) return send({ message: "BOOK_NOT_FOUND" }, 400);
+        if (imports.some((item) => item.import_id === write.import_id)) return send(0);
+        imports.push(write);
+        return send(write.chapters.length);
+      }
+      if (pathname === "/rest/v1/rpc/append_outline_chapters") {
+        const write = await jsonBody(req);
+        if (write.target_book_id !== book.id) return send({ message: "BOOK_NOT_FOUND" }, 400);
+        outlineWrites.push(write);
+        return send(write.chapters.length);
+      }
+      if (pathname === "/rest/v1/book_niche_evidence") {
+        const row = { ...(await jsonBody(req)), id: randomUUID() };
+        evidence.push(row);
+        return send(req.headers.accept?.includes("vnd.pgrst.object") ? { id: row.id } : [{ id: row.id }], 201);
+      }
       if (pathname === "/rest/v1/rpc/recover_book_node") {
         const write = await jsonBody(req);
         if (write.target_node_id !== chapterId || write.expected_revision !== chapter.revision) {
