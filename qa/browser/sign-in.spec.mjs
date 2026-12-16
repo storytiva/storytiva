@@ -50,7 +50,9 @@ test("an invalid or used link returns to sign-in without a session", async ({ pa
   await requestLink(page);
   await page.goto(site + "/auth/callback?code=not-the-emailed-code&next=/books");
   await expect(page).toHaveURL(/\/login\?error=link_expired$/);
-  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ }))
+    .toHaveText("El enlace de acceso venció o ya se usó. Escribe tu correo y te enviaremos uno nuevo.");
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).not.toContain("sb-127-auth-token");
 });
 
