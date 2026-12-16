@@ -26,6 +26,11 @@ test("ST-X02 · la cubierta de 101 páginas usa el mismo ancho que 102", async (
   expect(even.width).toBeCloseTo((12.25 + 102 * 0.002252) * 72, 2);
   expect(odd.height).toBeCloseTo(even.height, 2);
   await info.attach("Dimensiones PDF en puntos", { body: JSON.stringify({ pages101: odd, pages102: even }), contentType: "application/json" });
-  test.fail(true, "Known issue ST-X02: odd page count is not rounded up (see report).");
   expect(odd.width).toBeCloseTo(even.width, 2);
+
+  const evenThreshold = await dimensions(80);
+  const oddThreshold = await dimensions(79);
+  expect(evenThreshold.width).toBeCloseTo(12.4302 * 72, 2);
+  expect(oddThreshold.width).toBeCloseTo(evenThreshold.width, 2);
+  expect(oddThreshold.height).toBeCloseTo(evenThreshold.height, 2);
 });

@@ -54,7 +54,9 @@ export function paperbackCoverLayout(trimKey: string, pages: number, paper: Pape
   if (!range) return { ok: false, reason: "paper" };
   if (!Number.isInteger(pages) || pages < range.min || pages > range.max) return { ok: false, reason: "pages", range };
 
-  const spine = round(pages * PAPERS[paper].perPage);
+  // KDP rounds an odd interior PDF page count up before sizing the printed spine.
+  const printedPages = pages + pages % 2;
+  const spine = round(printedPages * PAPERS[paper].perPage);
   const back = { x: BLEED, y: BLEED, width: trim.width, height: trim.height };
   const spineBox = { x: BLEED + trim.width, y: BLEED, width: spine, height: trim.height };
   const front = { x: BLEED + trim.width + spine, y: BLEED, width: trim.width, height: trim.height };

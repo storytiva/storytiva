@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { SelectionSummary } from "@/components/selection-summary";
@@ -23,6 +23,8 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
   const router = useRouter();
   const [revision, setRevision] = useState(node.revision);
   const [status, setStatus] = useState("Guardado");
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
+  const exportDescriptionId = useId();
   const [conflict, setConflict] = useState<Record<string, unknown> | null>(null);
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -59,6 +61,7 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveInFlight = useRef<Promise<boolean> | null>(null);
   const lastSavedContent = useRef(JSON.stringify(node.content));
+  const latestEditorContent = useRef(lastSavedContent.current);
   const positionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editor = useEditor({
     extensions: [StarterKit],
@@ -76,6 +79,8 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
     },
     onUpdate: ({ editor: current }) => {
       const content = current.getJSON();
+      latestEditorContent.current = JSON.stringify(content);
+      setHasUnsavedEdits(true);
       setStatus("Guardando…");
       void writeDraft({ nodeId: node.id, revision: savedRevision.current, content, updatedAt: Date.now() });
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -94,12 +99,16 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
 
   const save = useCallback(async (content: Record<string, unknown>, recover = false): Promise<boolean> => {
     const serialized = JSON.stringify(content);
-    if (!recover && serialized === lastSavedContent.current) return true;
-
     if (saveInFlight.current) {
       const previousSucceeded = await saveInFlight.current;
       if (!previousSucceeded) return false;
-      if (!recover && serialized === lastSavedContent.current) return true;
+    }
+    if (!recover && serialized === lastSavedContent.current) {
+      if (serialized === latestEditorContent.current) {
+        setHasUnsavedEdits(false);
+        setStatus("Guardado");
+      }
+      return true;
     }
 
     const operation = (async (): Promise<boolean> => {
@@ -123,10 +132,14 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
         savedRevision.current = result.revision;
         lastSavedContent.current = serialized;
         setRevision(result.revision);
-        setStatus("Guardado");
-        setRecoveryReady(false);
-        setConflict(null);
-        await removeDraft(node.id);
+        // An older save must not clear the warning or recovery copy for a newer edit.
+        if (recover || serialized === latestEditorContent.current) {
+          setHasUnsavedEdits(false);
+          setStatus("Guardado");
+          setRecoveryReady(false);
+          setConflict(null);
+          await removeDraft(node.id);
+        }
         return true;
       } catch {
         setStatus("Sin conexión. El borrador sigue en este dispositivo.");
@@ -180,6 +193,9 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
     setStatus("Borrador copiado como JSON");
   };
 
+  const exportingWithoutDraft = hasUnsavedEdits || Boolean(conflict);
+  const exportSuffix = exportingWithoutDraft ? " · versión guardada" : "";
+
   return <div className="book-workspace"><ChapterNavigator bookId={bookId} language={language} chapters={chapters} archivedChapters={archivedChapters} activeChapterId={node.id} onOpenChapter={openChapter}/><section className="editor-layout"><div className="editor-heading"><div><p className="eyebrow">{bookTitle}</p><h1>{node.title}</h1></div><span className="save-status" role="status">{status}</span></div>{conflict && <aside className="conflict-panel"><strong>{recoveryReady ? "Se encontró un borrador en este dispositivo." : "Este capítulo cambió en otra sesión."}</strong><p>Puedes guardar el borrador como nueva revisión; la versión de la nube quedará registrada para recuperación.</p><div className="button-row"><button type="button" onClick={recover}>Recuperar mi borrador</button><button className="secondary-button" type="button" onClick={copyDraft}>Copiar borrador</button><button className="secondary-button" type="button" onClick={() => { setConflict(null); setRecoveryReady(false); setStatus("La versión de la nube se conserva"); }}>Usar versión guardada</button></div></aside>}<WritingResume
     key={bookId}
     context={resumeContext}
@@ -200,7 +216,15 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
       const excerpt = editor.state.doc.textBetween(from, to, "\n");
       if (!excerpt.trim() || excerpt.length > 8000) { setMemoryNotice("Selecciona un pasaje de hasta 8000 caracteres para resumir."); return; }
       setMemoryNotice(""); setSummary({ start_pos: from, end_pos: to, excerpt });
-    }}>Resumir selección</button>}<details className="export-menu"><summary>Exportar</summary><div><a href={`/api/books/${bookId}/export?format=md`}>Markdown (.md)</a><a href={`/api/books/${bookId}/export?format=docx`}>Word (.docx)</a></div></details></div>{memoryNotice && <p role="status">{memoryNotice}</p>}
+    }}>Resumir selección</button>}<details className="export-menu"><summary>Exportar</summary><div>
+      <p id={exportDescriptionId} role="status" className={exportingWithoutDraft ? "export-warning" : undefined}>
+        {exportingWithoutDraft
+          ? "Hay cambios sin guardar. La descarga no los incluye: solo contiene la última versión guardada."
+          : "La descarga contiene la última versión guardada del libro, no los borradores locales."}
+      </p>
+      <a aria-describedby={exportDescriptionId} href={`/api/books/${bookId}/export?format=md`}>Markdown (.md){exportSuffix}</a>
+      <a aria-describedby={exportDescriptionId} href={`/api/books/${bookId}/export?format=docx`}>Word (.docx){exportSuffix}</a>
+    </div></details></div>{memoryNotice && <p role="status">{memoryNotice}</p>}
     {summary && aiQuota && <SelectionSummary key={JSON.stringify(summary)} bookId={bookId} aiQuota={aiQuota} passage={summary.excerpt} cards={cards}
       close={() => setSummary(null)} insert={text => {
         if (!editor || conflict || summary.end_pos > editor.state.doc.content.size ||
