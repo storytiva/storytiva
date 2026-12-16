@@ -28,6 +28,7 @@ export function IdeasInbox({ bookId, onClose, onInsertIdea }: { bookId: string; 
     }
   }, [bookId, activeTab]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list from the API when the book or tab changes.
   useEffect(() => { void loadIdeas(); }, [loadIdeas]);
 
   const requestClose = () => {

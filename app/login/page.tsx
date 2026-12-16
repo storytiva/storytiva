@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requestMagicLink } from "./actions";
 
 export default async function LoginPage({
@@ -10,7 +11,7 @@ export default async function LoginPage({
   return (
     <main className="page-shell">
       <section className="welcome-card auth-card">
-        <a className="wordmark" href="/">Storytiva</a>
+        <Link className="wordmark" href="/">Storytiva</Link>
         <p className="eyebrow">Acceso privado · Private workspace</p>
         <h1>Entra a tu taller.</h1>
         <p className="intro">Te enviaremos un enlace de acceso a tu correo.</p>

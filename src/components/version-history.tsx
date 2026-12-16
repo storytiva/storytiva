@@ -65,6 +65,7 @@ export function VersionHistory({
   }, [nodeId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the history from the API when the chapter changes.
     void loadVersions();
   }, [loadVersions]);
 

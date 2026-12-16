@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -23,10 +24,11 @@ export default async function Home() {
   return (
     <div className="home">
       <header className="home-nav">
-        <a className="home-logo" href="/">
+        <Link className="home-logo" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG icon; next/image adds nothing here. */}
           <img src="/icon.svg" alt="" width={28} height={28} />
           Storytiva
-        </a>
+        </Link>
         <nav aria-label="Secciones">
           <a href="#pasos">Cómo funciona</a>
           <a href="#ia">IA</a>

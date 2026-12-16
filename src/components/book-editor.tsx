@@ -61,7 +61,7 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveInFlight = useRef<Promise<boolean> | null>(null);
   const lastSavedContent = useRef(JSON.stringify(node.content));
-  const latestEditorContent = useRef(lastSavedContent.current);
+  const latestEditorContent = useRef(JSON.stringify(node.content));
   const positionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editor = useEditor({
     extensions: [StarterKit],
@@ -82,6 +82,7 @@ export function BookEditor({ aiQuota, cards, initialMemory, memoryUnavailable, b
       latestEditorContent.current = JSON.stringify(content);
       setHasUnsavedEdits(true);
       setStatus("Guardando…");
+      // eslint-disable-next-line react-hooks/purity -- runs in the editor's update handler, not during render.
       void writeDraft({ nodeId: node.id, revision: savedRevision.current, content, updatedAt: Date.now() });
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => { saveTimer.current = null; void save(content); }, 900);
