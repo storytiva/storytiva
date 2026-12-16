@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { requestMagicLink } from "./actions";
 
+const errorMessages: Record<string, string> = {
+  link_expired: "El enlace de acceso venció o ya se usó. Escribe tu correo y te enviaremos uno nuevo.",
+  invalid_email: "Escribe un correo electrónico válido.",
+};
+const sendFailed = "No pudimos enviar el enlace. Revisa el correo e inténtalo de nuevo.";
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -23,7 +29,7 @@ export default async function LoginPage({
         {params.sent && <p className="notice" role="status">Revisa tu correo para continuar.</p>}
         {params.error && (
           <p className="notice error" role="alert">
-            No pudimos enviar el enlace. Revisa el correo e inténtalo de nuevo.
+            {Object.hasOwn(errorMessages, params.error) ? errorMessages[params.error] : sendFailed}
           </p>
         )}
       </section>

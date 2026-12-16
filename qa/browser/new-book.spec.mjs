@@ -15,9 +15,12 @@ test("creating a book stores its title and language and opens it", async ({ page
   expect((await backendState(request)).createdBooks).toEqual([{ book_title: "Mi libro nuevo", book_language: "en" }]);
 });
 
-test("a book without a title gets a placeholder title", async ({ page, request }) => {
-  await page.goto("/books");
-  await page.getByRole("button", { name: "Crear libro" }).click();
-  await expect(page).toHaveURL(new RegExp(`/books/${book.id}$`));
-  expect((await backendState(request)).createdBooks).toEqual([{ book_title: "Untitled book", book_language: "es" }]);
-});
+for (const [language, title] of [["es", "Libro sin título"], ["en", "Untitled book"]]) {
+  test(`a book without a title gets a placeholder title in its language (${language})`, async ({ page, request }) => {
+    await page.goto("/books");
+    await page.getByLabel("Idioma").selectOption(language);
+    await page.getByRole("button", { name: "Crear libro" }).click();
+    await expect(page).toHaveURL(new RegExp(`/books/${book.id}$`));
+    expect((await backendState(request)).createdBooks).toEqual([{ book_title: title, book_language: language }]);
+  });
+}
