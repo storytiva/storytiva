@@ -72,6 +72,6 @@ test("a file that is not Markdown or Word is refused before anything is sent", a
   await page.getByLabel("Archivo Markdown o Word").setInputFiles({
     name: "borrador.txt", mimeType: "text/plain", buffer: Buffer.from("Texto"),
   });
-  await expect(page.getByRole("alert")).toHaveText("Elige un archivo Markdown o DOCX.");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText("Elige un archivo Markdown o DOCX.");
   expect((await backendState(request)).imports).toEqual([]);
 });

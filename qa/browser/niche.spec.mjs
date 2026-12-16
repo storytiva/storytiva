@@ -26,6 +26,7 @@ test("a niche finding with its source is saved and counted in the book's journey
     finding: "Muchas reseñas piden guías para balcones pequeños." });
 
   await page.reload();
+  await page.getByText("Hallazgos guardados (1)").click();
   await expect(page.getByText("Muchas reseñas piden guías para balcones pequeños.")).toBeVisible();
   await expect(journey.getByRole("link", { name: /Nicho/ })).toHaveText(/1 hallazgo/);
 });
