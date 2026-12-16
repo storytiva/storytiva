@@ -9,18 +9,26 @@ export const approvedNote = "Ficha aprobada: una decisión.";
 export const unapprovedNote = "Ficha no aprobada: otra decisión.";
 export const proposal = "Propuesta del proveedor simulado.";
 
-export function sessionCookie() {
-  // A synthetic SSR session. The local Auth fixture validates it; no real credentials.
-  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+// The code in the fictional email link that the local Auth fixture accepts.
+export const magicLinkCode = "fictional-email-link-code";
+
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+// Synthetic session tokens. The local Auth fixture validates them; no real credentials.
+export function sessionTokens() {
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
   const access_token = [
     encode({ alg: "HS256", typ: "JWT" }),
     encode({ sub: user.id, exp: expires_at, role: user.role }),
     Buffer.from("synthetic signature").toString("base64url"),
   ].join(".");
+  return { access_token, refresh_token: "fictional", token_type: "bearer", expires_at, expires_in: 3600 };
+}
+
+export function sessionCookie() {
   return {
     name: "sb-127-auth-token",
-    value: "base64-" + encode({ access_token, refresh_token: "fictional", token_type: "bearer", expires_at, expires_in: 3600, user }),
+    value: "base64-" + encode({ ...sessionTokens(), user }),
     url: appUrl,
   };
 }
