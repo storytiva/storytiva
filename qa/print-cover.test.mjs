@@ -24,6 +24,22 @@ test("cream paper makes a wider spine than white", () => {
   assert.equal(layoutOf("6x9", 200, "premium-color").spine, 0.4694);
 });
 
+test("odd interiors use the next even count for geometry", () => {
+  for (const [odd, even, expectedSpine, expectedWidth] of [
+    [79, 80, 0.1802, 12.4302],
+    [101, 102, 0.2297, 12.4797],
+  ]) {
+    const oddLayout = layoutOf("6x9", odd, "white");
+    const evenLayout = layoutOf("6x9", even, "white");
+    assert.equal(oddLayout.pages, odd);
+    assert.equal(oddLayout.width, expectedWidth);
+    assert.equal(oddLayout.spine, expectedSpine);
+    assert.equal(oddLayout.width, evenLayout.width);
+    assert.deepEqual(oddLayout.spineBox, evenLayout.spineBox);
+    assert.deepEqual(oddLayout.front, evenLayout.front);
+  }
+});
+
 test("spine text needs more than 79 pages", () => {
   assert.equal(layoutOf("5x8", 79, "white").spineText, false);
   assert.equal(layoutOf("5x8", 80, "white").spineText, true);

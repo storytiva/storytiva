@@ -166,10 +166,17 @@ button:hover { filter:brightness(1.08); }
 .export-menu { position:relative; align-self:center; margin-left:4px; }
 .export-menu summary { padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); cursor:pointer; font-size:.84rem; font-weight:600; list-style:none; }
 .export-menu summary::-webkit-details-marker { display:none; }
-.export-menu[open] > div { position:absolute; top:calc(100% + 6px); right:0; z-index:20; display:grid; min-width:180px; padding:6px; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(19 35 58 / 12%); }
+.export-menu[open] > div { position:absolute; top:calc(100% + 6px); right:0; z-index:20; display:grid; width:248px; padding:6px; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(19 35 58 / 12%); }
+.export-menu p { margin:0; padding:8px 10px; color:var(--ink); line-height:1.4; }
+.export-menu .export-warning { font-weight:600; background:var(--accent-soft); border-radius:6px; }
 .export-menu a { padding:9px 10px; border-radius:6px; color:var(--ink); font-size:.86rem; }
 .export-menu a:hover { background:var(--accent-soft); }
-@media(max-width:620px) { .export-menu { margin-left:0; } }
+@media(max-width:620px) {
+  .export-menu { margin-left:0; }
+  .export-menu[open] { flex-basis:100%; }
+  .export-menu summary { width:fit-content; }
+  .export-menu[open] > div { position:static; max-width:100%; margin-top:6px; }
+}
 
 .writing-resume { margin-top:18px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
 .writing-resume summary { cursor:pointer; font-weight:600; }

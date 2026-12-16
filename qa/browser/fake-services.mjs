@@ -28,8 +28,8 @@ async function jsonBody(req) {
 const origin = new URL(fakeUrl);
 createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, origin);
-  const send = (data, status = 200) => {
-    res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  const send = (data, status = 200, headers = {}) => {
+    res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
     res.end(JSON.stringify(data));
   };
 
@@ -89,13 +89,26 @@ createServer(async (req, res) => {
         return send(single ? book : [book]);
       }
       if (pathname === "/rest/v1/book_nodes") {
-        return send(searchParams.get("archived_at") === "not.is.null" ? [] : single ? chapter : [chapter]);
+        const chapters = searchParams.get("archived_at") === "not.is.null" ? [] : [chapter];
+        const headers = req.headers.prefer?.split(",").some((option) => option.trim() === "count=exact")
+          ? { "Content-Range": chapters.length ? "0-0/1" : "*/0" }
+          : {};
+        return send(single && chapters.length ? chapters[0] : chapters, 200, headers);
       }
       if (["book_positions", "book_node_positions", "book_ideas"].some((table) => pathname === "/rest/v1/" + table)) return send([]);
       if (pathname === "/rest/v1/book_memory") return send(cards);
     }
     if (req.method === "POST") {
       if (pathname === "/rest/v1/book_node_positions" || pathname === "/rest/v1/book_positions") return send(null, 201);
+      if (pathname === "/rest/v1/rpc/recover_book_node") {
+        const write = await jsonBody(req);
+        if (write.target_node_id !== chapterId || write.expected_revision !== chapter.revision) {
+          return send({ message: "REVISION_CONFLICT" }, 409);
+        }
+        manuscriptWrites.push(write.recovered_content);
+        chapter = { ...chapter, content: write.recovered_content, revision: chapter.revision + 1 };
+        return send(chapter.revision);
+      }
       if (pathname === "/rest/v1/rpc/save_book_node") {
         const write = await jsonBody(req);
         if (write.target_node_id !== chapterId || write.expected_revision !== chapter.revision) {

@@ -103,7 +103,7 @@ For a paperback interior, select **Interior KDP · tapa blanda sin sangrado** an
 
 Open **Portada** from a book. Choose a style, compare three variants, and edit the title, subtitle and author. An optional PNG, JPEG or WebP illustration is processed locally. Confirm publication rights before downloading a design that uses an uploaded illustration. The Kindle eBook option exports a 1600 × 2560 JPEG. The digital option exports a 1800 × 2700 PNG. Settings are kept while the page stays open.
 
-The **Tapa blanda KDP** option builds the full paperback cover (back, spine and front) as a one-page PDF at 300 ppi. Enter the trim size, paper and the page count of the final interior PDF. The spine is the page count times KDP's paper thickness (0.002252 in for white paper and standard color, 0.0025 in for cream, 0.002347 in for premium color), and the sheet adds 0.125 in of bleed on every outside edge. Spine text is drawn only from 80 pages, as KDP requires. The back cover text stays above the 2 × 1.2 in area where KDP prints the barcode. The preview can show the trim, spine folds, safe area and barcode area; guides never go into the PDF. Page counts outside KDP's range for the trim and paper are refused. Hardcover covers are a later step.
+The **Tapa blanda KDP** option builds the full paperback cover (back, spine and front) as a one-page PDF at 300 ppi. Enter the trim size, paper and the page count of the final interior PDF. For the spine geometry, an odd interior PDF page count is rounded up to the next even number before multiplying by KDP's paper thickness (0.002252 in for white paper and standard color, 0.0025 in for cream, 0.002347 in for premium color), and the sheet adds 0.125 in of bleed on every outside edge. Storytiva draws spine text only when the entered interior count is at least 80 pages. The back cover text stays above the 2 × 1.2 in area where KDP prints the barcode. The preview can show the trim, spine folds, safe area and barcode area; guides never go into the PDF. Page counts outside KDP's range for the trim and paper are refused. Hardcover covers are a later step.
 
 ## Quality checks
 
@@ -116,6 +116,8 @@ npm ci
 npx playwright install --only-shell chromium
 npm run test:browser
 ```
+
+For a separate risk-based browser review, run `npm run e2e:validations`. See the [independent inspector guide](e2e-validations/INSPECTORES.md) and [coverage matrix](e2e-validations/COBERTURA.md).
 
 The suite starts Storytiva on port 3147 and fake services on port 3148 (loopback only). It uses a fictional manuscript, a simulated Supabase session and a local stand-in for OpenAI. It needs no secrets or real accounts. It checks consent and the exact server-side provider payload, discarding without changes, and insertion with autosave after the author confirms. It does not test Supabase Auth/RLS or OpenAI itself.
 
