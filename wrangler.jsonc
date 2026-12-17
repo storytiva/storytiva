@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Storytiva on Cloudflare Workers through the OpenNext adapter (npm run deploy).
+  "name": "storytiva",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "routes": [{ "pattern": "storytiva.jorgegrajales.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // Server-side settings. NEXT_PUBLIC_* values are read when the app is built, so they go in
+  // the build environment (.env.production.local or CI), not here. Secrets such as
+  // STORYTIVA_CLOUD_SECRET are set with `wrangler secret put`.
+  "vars": {
+    "STORYTIVA_SIGNUPS": "invite",
+    "STORYTIVA_AI": ""
+  }
+}

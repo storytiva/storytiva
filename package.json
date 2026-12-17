@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test qa/*.test.mjs",
     "test:browser": "playwright test",
-    "e2e:validations": "playwright test -c e2e-validations/playwright.config.mjs"
+    "e2e:validations": "playwright test -c e2e-validations/playwright.config.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@hilvana/core": "0.18.2",
@@ -30,12 +32,14 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.1",
     "@playwright/test": "1.65.2",
     "@types/node": "22",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.15.0",
     "eslint-config-next": "16.5.2",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "4.175.0"
   }
 }
