@@ -370,3 +370,15 @@ button:hover { filter:brightness(1.08); }
 @media(max-width:620px) { .home-nav nav { display:none; } .home-nav .home-button { margin-left:auto; } .home-steps { grid-template-columns:minmax(0,1fr); } }
 /* the home page has its own footer with the source link */
 .home ~ .site-footer { display:none; }
+
+/* Closed beta, legal pages and the author's own data. */
+.login-beta { margin:14px 0 0; padding:10px 12px; border-left:3px solid var(--accent); background:var(--accent-soft); color:var(--accent-ink); font-size:.92rem; line-height:1.5; }
+.login-legal { margin:22px 0 0; color:var(--muted); font-size:.85rem; line-height:1.5; }
+.login-legal a,.legal-page p a,.account-data a { text-decoration:underline; text-underline-offset:3px; }
+.legal-page h1 { margin:24px 0 28px; }
+.legal-page p { line-height:1.7; }
+.account-data { display:grid; gap:14px; }
+.account-data ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.account-data li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; }
+.danger-button { background:var(--error); }
+.danger-form { display:grid; gap:8px; max-width:420px; }

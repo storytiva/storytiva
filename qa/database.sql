@@ -194,4 +194,52 @@ end;
 $$;
 reset role;
 
+-- Deleting a book removes everything in it; deleting an account removes every book.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $$
+declare
+  kept uuid;
+  doomed uuid;
+  chapter uuid;
+begin
+  kept := public.create_book_with_first_chapter('Se queda', 'es');
+  doomed := public.create_book_with_first_chapter('Se borra', 'es');
+  select id into strict chapter from public.book_nodes where book_id = doomed;
+  perform public.save_book_node(chapter, 1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Adiós"}]}]}');
+  perform public.create_book_node_version(chapter, 'Antes de borrar');
+
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+  delete from public.books where id = doomed;
+  assert not found, 'Another account cannot delete a book';
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+
+  delete from public.books where id = doomed;
+  assert found, 'The owner deletes a book';
+  assert not exists(select 1 from public.book_nodes where book_id = doomed), 'Book chapters are gone';
+  assert not exists(select 1 from public.book_versions where book_id = doomed), 'Book history is gone';
+  assert not exists(select 1 from public.book_positions where book_id = doomed), 'Book position is gone';
+  assert exists(select 1 from public.books where id = kept), 'Other books stay';
+
+  perform public.delete_my_account();
+end;
+$$;
+reset role;
+do $$
+begin
+  assert not exists(select 1 from auth.users where id = '00000000-0000-4000-8000-000000000002'), 'Account is gone';
+  assert not exists(select 1 from public.books where owner_id = '00000000-0000-4000-8000-000000000002'), 'Its books are gone';
+  assert exists(select 1 from auth.users where id = '00000000-0000-4000-8000-000000000001'), 'Other accounts stay';
+end;
+$$;
+set local role anon;
+do $$
+begin
+  perform public.delete_my_account();
+  raise exception 'anon deleted an account';
+exception when insufficient_privilege then null;
+end;
+$$;
+reset role;
+
 rollback;

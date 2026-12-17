@@ -26,6 +26,10 @@ let imports = [];
 let outlineWrites = [];
 let evidence = [];
 let signOuts = 0;
+// Closed beta and data deletion.
+let refusedOtp = [];
+let deletedBooks = [];
+let accountDeleted = false;
 
 // The outline AI answers in the JSON shape Storytiva asks for, with the requested chapter count.
 function outlineAnswer(input) {
@@ -53,7 +57,7 @@ createServer(async (req, res) => {
   };
 
   try {
-    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, license, otpRequests, createdBooks, imports, outlineWrites, evidence, signOuts });
+    if (pathname === "/__state" && req.method === "GET") return send({ providerRequests, manuscriptWrites, aiActions, license, otpRequests, createdBooks, imports, outlineWrites, evidence, signOuts, refusedOtp, deletedBooks, accountDeleted });
     if (pathname === "/__ai" && req.method === "POST") {
       ({ aiActions = aiActions, aiPaused = aiPaused } = await jsonBody(req));
       return send({ ok: true });
@@ -71,6 +75,9 @@ createServer(async (req, res) => {
       outlineWrites = [];
       evidence = [];
       signOuts = 0;
+      refusedOtp = [];
+      deletedBooks = [];
+      accountDeleted = false;
       return send({ ok: true });
     }
     // Storytiva Cloud stand-in: only the server's shared secret may call it.
@@ -103,6 +110,11 @@ createServer(async (req, res) => {
     // only when the browser presents the verifier whose challenge came with that request.
     if (pathname === "/auth/v1/otp" && req.method === "POST") {
       const body = await jsonBody(req);
+      // Like Supabase with sign-ups off: an email without an account gets no link.
+      if (body.create_user === false && body.email !== user.email) {
+        refusedOtp.push(body.email);
+        return send({ code: 422, error_code: "otp_disabled", msg: "Signups not allowed for otp" }, 422);
+      }
       otpRequests.push({ email: body.email, redirectTo: searchParams.get("redirect_to"), challenge: body.code_challenge, method: body.code_challenge_method });
       return send({});
     }
@@ -134,6 +146,7 @@ createServer(async (req, res) => {
         return send(single ? book : [book]);
       }
       if (pathname === "/rest/v1/books" && !searchParams.has("id")) {
+        if (deletedBooks.includes(book.id)) return send([]);
         return send([{ ...book, updated_at: "2026-12-01T12:00:00Z" }]); // The library lists the fixture book.
       }
       if (pathname === "/rest/v1/book_imports") {
@@ -158,7 +171,17 @@ createServer(async (req, res) => {
       if (["book_positions", "book_node_positions", "book_ideas"].some((table) => pathname === "/rest/v1/" + table)) return send([]);
       if (pathname === "/rest/v1/book_memory") return send(cards);
     }
+    if (req.method === "DELETE" && pathname === "/rest/v1/books") {
+      const id = searchParams.get("id")?.replace(/^eq\./, "");
+      if (id !== book.id) return send([]);
+      deletedBooks.push(id);
+      return send([{ id }]);
+    }
     if (req.method === "POST") {
+      if (pathname === "/rest/v1/rpc/delete_my_account") {
+        accountDeleted = true;
+        return send(null, 204);
+      }
       if (pathname === "/rest/v1/book_node_positions" || pathname === "/rest/v1/book_positions") return send(null, 201);
       if (pathname === "/rest/v1/rpc/create_book_with_first_chapter") {
         createdBooks.push(await jsonBody(req));

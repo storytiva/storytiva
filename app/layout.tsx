@@ -30,7 +30,8 @@ export default function RootLayout({
         {children}
         {/* AGPL-3.0 section 13: people who use Storytiva over the network can get its source. */}
         <footer className="site-footer">
-          <a href="https://github.com/storytiva/storytiva">Código fuente</a> · AGPL-3.0
+          <a href="https://github.com/storytiva/storytiva">Código fuente</a> · AGPL-3.0 ·{" "}
+          <a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a>
         </footer>
       </body>
     </html>
