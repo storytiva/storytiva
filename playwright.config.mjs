@@ -30,6 +30,7 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "story-test-fake-public-key",
         NEXT_PUBLIC_SITE_URL: appUrl,
         STORYTIVA_AI: "test",
+        STORYTIVA_SIGNUPS: "invite",
         STORYTIVA_AI_TEST_USER_ID: user.id,
         // A local stand-in for Storytiva Cloud (the private hosted service).
         STORYTIVA_CLOUD_URL: fakeUrl,

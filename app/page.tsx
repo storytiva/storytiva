@@ -124,6 +124,8 @@ export default async function Home() {
         <a href={HILVANA_URL}>Hilvana</a>
         <span>Storytiva</span>
         <a href={SOURCE_URL}>Código fuente · AGPL-3.0</a>
+        <a href="/terminos">Términos</a>
+        <a href="/privacidad">Privacidad</a>
       </footer>
     </div>
   );

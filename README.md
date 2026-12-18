@@ -123,6 +123,14 @@ The suite starts Storytiva on port 3147 and fake services on port 3148 (loopback
 
 ## Security and data
 
+**Closed beta.** Set `STORYTIVA_SIGNUPS=invite` and turn off "Allow new users to sign up" in Supabase (Authentication → Sign In / Providers). Invite people from Authentication → Users → Invite user; only they get a sign-in link. The sign-in form answers every email the same way, so it does not reveal who has an account. Leave the variable empty for open sign-ups.
+
+**Deleting data.** Your account page lets an author delete one book (after a confirmation box) or their whole account (after typing their email). Book deletion relies on the books RLS policy; account deletion calls `public.delete_my_account()` from migration `202612170001_account_deletion.sql`, which removes the auth user, and every table cascades from it. A Storytiva Cloud license is unlinked first. Drafts kept in the browser's IndexedDB stay on that device until browser data is cleared.
+
+**Legal pages.** `/terminos` and `/privacidad` exist and are linked from sign-in, the home page and the footer; they show a placeholder and are not indexed until their text is published.
+
+**Headers.** `next.config.ts` sends `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, a strict referrer policy, a restrictive Permissions-Policy and HSTS, and drops `X-Powered-By`.
+
 The Supabase migration enables row-level security and scopes book records, chapters, ideas, positions, and versions to their owner. The Supabase service-role key is not used by the application. Local unsaved drafts are held in this browser's IndexedDB; clearing browser data removes those local copies. Automatic checkpoints are created at most once every fifteen minutes per chapter, named milestones can be created from the editor, and restoring a version first saves the current text as a recovery point.
 
 The `202612110001_keepalive.sql` migration adds `public.keepalive()`, a read-only function that returns the database time and touches no table. A daily job can call `POST /rest/v1/rpc/keepalive` with the publishable key so a free Supabase project is not paused for inactivity; the anonymous role still cannot read any table.
