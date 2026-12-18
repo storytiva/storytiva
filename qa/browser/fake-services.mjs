@@ -62,6 +62,11 @@ createServer(async (req, res) => {
       ({ aiActions = aiActions, aiPaused = aiPaused } = await jsonBody(req));
       return send({ ok: true });
     }
+    // A first-time author: the library starts without the fixture book.
+    if (pathname === "/__empty-library" && req.method === "POST") {
+      deletedBooks = [book.id];
+      return send({ ok: true });
+    }
     if (pathname === "/__reset" && req.method === "POST") {
       chapter = structuredClone(initialChapter);
       providerRequests = [];
