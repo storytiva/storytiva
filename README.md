@@ -56,6 +56,19 @@ Storytiva belongs to the Hilvana family: the same type (Bricolage Grotesque for 
 
 The home page (`/`) is public; signed-in writers go straight to their books. The public address is `https://storytiva.jorgegrajales.dev`; a self-hosted copy sets `NEXT_PUBLIC_SITE_URL` to its own https address, which also feeds the canonical link and Open Graph tags. When the site moves to that address, add it to the Supabase Auth URL configuration (Site URL and redirect URLs) so magic links land there.
 
+## Deploying to Cloudflare
+
+Storytiva runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). `wrangler.jsonc` names the Worker `storytiva`, serves it on the custom domain `storytiva.jorgegrajales.dev`, and sets the server-side settings (`STORYTIVA_SIGNUPS=invite`, AI off). `npm run preview` builds and runs it locally in the Workers runtime; `npm run deploy` builds and publishes it.
+
+The bundle is about 3.2 MiB compressed, above the Workers Free limit of 3 MiB, so the account needs Workers Paid.
+
+To publish from GitHub, create a `production` environment in the repository settings with:
+
+- variables `NEXT_PUBLIC_SITE_URL` (`https://storytiva.jorgegrajales.dev`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` of the production Supabase project;
+- secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, Workers Routes: Edit and DNS: Edit on the `jorgegrajales.dev` zone) and `CLOUDFLARE_ACCOUNT_ID`.
+
+Then run **Deploy** from the Actions tab. In Supabase, set the Site URL to `https://storytiva.jorgegrajales.dev`, add `https://storytiva.jorgegrajales.dev/auth/callback` to the redirect URLs, apply every migration in `supabase/migrations/`, and configure custom SMTP so sign-in emails are not held to Supabase's default sending limit.
+
 ## Book journey
 
 Each book page shows the same five steps in order: **Nicho**, **Esquema**, **Escritura**, **Formato** and **Portada**. The current step is highlighted and a step reports only what the saved book proves, such as the number of niche findings or active chapters. Format and cover keep no saved state yet, so they never claim progress. Steps are suggestions: the author can open any step at any time and come back. Draft import lives inside **Escritura**, and Book Trailers stays outside the journey as an extra.

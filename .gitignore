@@ -29,3 +29,8 @@ Thumbs.db
 playwright-report/
 test-results/
 next-env.d.ts
+
+# Cloudflare build output and local secrets
+.open-next/
+.wrangler/
+.dev.vars
