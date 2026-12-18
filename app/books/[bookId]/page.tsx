@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BookEditor } from "@/components/book-editor";
 import { BookJourney } from "@/components/book-journey";
+import { GuidedTour } from "@/components/guided-tour";
 import { saveNextStep } from "./resume-actions";
 import { signOut } from "../../logout/actions";
 
@@ -12,7 +13,7 @@ export default async function BookPage({
   searchParams,
 }: {
   params: Promise<{ bookId: string }>;
-  searchParams: Promise<{ node?: string; memory?: string }>;
+  searchParams: Promise<{ node?: string; memory?: string; recorrido?: string }>;
 }) {
   const [{ bookId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
@@ -55,6 +56,7 @@ export default async function BookPage({
       </div>
     </header>
     <BookJourney bookId={book.id} bookTitle={book.title} current="writing" />
+    {query.recorrido === "1" && <GuidedTour bookId={book.id} />}
     {node
       ? <BookEditor
           key={node.id}
