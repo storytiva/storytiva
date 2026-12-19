@@ -177,7 +177,11 @@ begin
 end;
 $$;
 
--- The keep-alive heartbeat runs for the anonymous role and reads no table.
+-- The keep-alive heartbeat runs for the anonymous role and writes one row to a table
+-- that the anonymous role itself can neither read nor write.
+reset role;
+delete from public.keepalive_log;
+insert into public.keepalive_log (pinged_at) values (now() - interval '31 days');
 set local role anon;
 select public.keepalive() is not null as keepalive_ok \gset
 \if :keepalive_ok
@@ -192,7 +196,28 @@ begin
 exception when insufficient_privilege then null;
 end;
 $$;
+do $$
+begin
+  perform 1 from public.keepalive_log limit 1;
+  raise exception 'anon can read keepalive_log';
+exception when insufficient_privilege then null;
+end;
+$$;
+do $$
+begin
+  insert into public.keepalive_log (pinged_at) values (now());
+  raise exception 'anon can write keepalive_log';
+exception when insufficient_privilege then null;
+end;
+$$;
 reset role;
+do $$
+begin
+  assert (select count(*) from public.keepalive_log) = 1, 'keepalive() should leave exactly one fresh row';
+  assert not exists(select 1 from public.keepalive_log where pinged_at < now() - interval '30 days'),
+    'keepalive() should remove rows older than 30 days';
+end;
+$$;
 
 -- Deleting a book removes everything in it; deleting an account removes every book.
 set local role authenticated;
